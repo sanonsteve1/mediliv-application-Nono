@@ -46,7 +46,11 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Mediliv utilise la caméra uniquement pour scanner le QR code de fidélité d’un client, côté personnel autorisé.</string>
+	<string>Mediliv utilise la caméra pour scanner un QR code de fidélité et pour prendre la photo d’un profil.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Mediliv accède à vos photos uniquement pour choisir une image de profil ou une photo de produit.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Mediliv utilise votre position uniquement pour trouver des pharmacies de garde et des établissements de santé près de vous.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
