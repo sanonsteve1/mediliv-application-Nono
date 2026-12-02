@@ -1,0 +1,45 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Crée l'identifiant, le certificat et le profil sur le compte Apple"
+  lane :prepare_signing do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_B64"),
+      is_key_content_base64: true
+    )
+
+    begin
+      produce(
+        api_key: api_key,
+        app_identifier: "com.mediliv.app",
+        app_name: "Mediliv",
+        sku: "mediliv-ios",
+        language: "fr-FR",
+        team_id: ENV.fetch("APPLE_TEAM_ID")
+      )
+    rescue StandardError => e
+      UI.important("Identifiant Apple déjà présent : #{e.message}")
+    end
+
+    cert(
+      api_key: api_key,
+      team_id: ENV.fetch("APPLE_TEAM_ID"),
+      development: false,
+      keychain_path: ENV.fetch("KEYCHAIN_PATH"),
+      keychain_password: ENV.fetch("KEYCHAIN_PASSWORD"),
+      p12_password: ENV.fetch("P12_PASSWORD"),
+      output_path: "../build/ios/signing"
+    )
+
+    sigh(
+      api_key: api_key,
+      app_identifier: "com.mediliv.app",
+      team_id: ENV.fetch("APPLE_TEAM_ID"),
+      development: false,
+      output_path: "../build/ios/signing",
+      filename: "mediliv.mobileprovision"
+    )
+  end
+end

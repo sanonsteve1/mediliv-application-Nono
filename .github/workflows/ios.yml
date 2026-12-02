@@ -1,12 +1,10 @@
 name: iOS
 
+# Aucun Mac personnel n'est nécessaire : ce travail tourne sur un Mac de GitHub.
+# Secrets à créer dans le navigateur (Settings → Secrets and variables → Actions) :
+#   APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_BASE64
 on:
   workflow_dispatch:
-  push:
-    branches: [deploy-ios]
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/ios.yml'
 
 jobs:
   build:
@@ -27,58 +25,55 @@ jobs:
           cache: true
 
       - name: Dépendances Flutter
-        run: flutter pub get
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter pub get
 
-      - name: Installer le certificat Apple
+      - name: Préparer la signature Apple
         id: sign
         env:
-          CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_B64: ${{ secrets.ASC_KEY_BASE64 }}
         run: |
           set -euo pipefail
-          if [ -z "${CERTIFICATE_BASE64}" ] || [ -z "${CERTIFICATE_PASSWORD}" ] || [ -z "${PROFILE_BASE64}" ]; then
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "Certificat Apple absent : compilation sans signature."
-            exit 0
+          if [ -z "${APPLE_TEAM_ID}" ] || [ -z "${ASC_KEY_ID}" ] || [ -z "${ASC_ISSUER_ID}" ] || [ -z "${ASC_KEY_B64}" ]; then
+            echo "Ajoutez APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID et ASC_KEY_BASE64 dans les secrets GitHub."
+            exit 1
           fi
 
-          CERT_PATH="$RUNNER_TEMP/certificate.p12"
-          PP_PATH="$RUNNER_TEMP/profile.mobileprovision"
-          PROFILE_PLIST="$RUNNER_TEMP/profile.plist"
           KEYCHAIN_PATH="$RUNNER_TEMP/mediliv.keychain-db"
           KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          P12_PASSWORD="$(openssl rand -base64 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+          security default-keychain -s "$KEYCHAIN_PATH"
 
-          echo "$CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
-          echo "$PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+          sudo gem install fastlane -N
+          export KEYCHAIN_PATH KEYCHAIN_PASSWORD P12_PASSWORD
+          (cd ios && fastlane prepare_signing)
+
+          PP_PATH="build/ios/signing/mediliv.mobileprovision"
+          CERT_PATH="$(ls build/ios/signing/*.p12 | head -n 1)"
+          PROFILE_PLIST="$RUNNER_TEMP/profile.plist"
           security cms -D -i "$PP_PATH" -o "$PROFILE_PLIST"
+          security import "$CERT_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
           TEAM_ID="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$PROFILE_PLIST")"
           PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")"
           PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")"
-          APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$PROFILE_PLIST")"
-          BUNDLE_ID="${APP_ID#*.}"
-          if [ "$BUNDLE_ID" = "*" ]; then
-            BUNDLE_ID="com.mediliv.app"
-          fi
-
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERT_PATH" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security list-keychains -d user -s "$KEYCHAIN_PATH"
-          security default-keychain -s "$KEYCHAIN_PATH"
-
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           cp "$PP_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
 
-          mkdir -p build/ios
-          export TEAM_ID PROFILE_NAME BUNDLE_ID
+          export TEAM_ID PROFILE_NAME
+          export BUNDLE_ID="com.mediliv.app"
           python3 -c 'import os,plistlib; plistlib.dump({"method":"app-store","teamID":os.environ["TEAM_ID"],"signingStyle":"manual","uploadSymbols":True,"provisioningProfiles":{os.environ["BUNDLE_ID"]:os.environ["PROFILE_NAME"]}}, open("build/ios/ExportOptions.plist","wb"))'
 
           {
-            echo "signed=true"
             echo "team_id=$TEAM_ID"
             echo "bundle_id=$BUNDLE_ID"
             echo "profile_name<<EOF"
@@ -86,8 +81,7 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Compiler l’IPA signé
-        if: steps.sign.outputs.signed == 'true'
+      - name: Compiler l’IPA
         env:
           TEAM_ID: ${{ steps.sign.outputs.team_id }}
           PROFILE_NAME: ${{ steps.sign.outputs.profile_name }}
@@ -100,16 +94,23 @@ jobs:
             --build-name=1.0.0 \
             --build-number=1
 
-      - name: Compiler sans signature
-        if: steps.sign.outputs.signed != 'true'
-        run: flutter build ios --release --no-codesign
+      - name: Envoyer sur TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_B64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.private_keys"
+          echo "$ASC_KEY_B64" | base64 --decode > "$HOME/.private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          IPA="$(ls build/ios/ipa/*.ipa | head -n 1)"
+          xcrun altool --upload-app --type ios -f "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
 
-      - name: Publier l’artefact
+      - name: Publier l’IPA
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mediliv-ios
-          path: |
-            mobile/build/ios/ipa/*.ipa
-            mobile/build/ios/iphoneos/Runner.app
-          if-no-files-found: error
+          path: mobile/build/ios/ipa/*.ipa
+          if-no-files-found: ignore
           retention-days: 14
