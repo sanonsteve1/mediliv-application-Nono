@@ -1,0 +1,460 @@
+@import "../../shared/recap-dialog";
+
+:host {
+	--ml-blue: #1b6fe8;
+	--ml-blue-deep: #0f4fb8;
+	--ml-lime: #7cbf3a;
+	--ml-lime-deep: #4f9a1c;
+	--ml-orange: #f15a24;
+	--ml-ink: #101828;
+	--ml-muted: #667085;
+	--ml-teal: #1db98a;
+	display: block;
+	-webkit-font-smoothing: antialiased;
+}
+
+.liste-pharmacies {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.page-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1.1rem 1.25rem;
+	border-radius: 16px;
+	background: #fff;
+	box-shadow:
+		0 1px 2px rgba(16, 24, 40, 0.04),
+		0 8px 20px rgba(16, 24, 40, 0.06);
+}
+
+.page-header h1 {
+	margin: 0;
+	font-size: 1.55rem;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	color: var(--ml-ink);
+	text-wrap: balance;
+}
+
+.page-header p {
+	margin: 0.35rem 0 0;
+	color: var(--ml-muted);
+	font-size: 0.95rem;
+	max-width: 42rem;
+}
+
+.page-header-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.55rem;
+}
+
+.primary-btn,
+.ghost-btn,
+.reset-btn {
+	border: 0;
+	border-radius: 10px;
+	min-height: 40px;
+	padding: 0 1rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		transform 0.15s cubic-bezier(0.2, 0, 0, 1),
+		filter 0.2s cubic-bezier(0.2, 0, 0, 1),
+		background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.primary-btn:active:not(:disabled),
+.ghost-btn:active:not(:disabled),
+.reset-btn:active:not(:disabled),
+.action-btn:active {
+	transform: scale(0.96);
+}
+
+.primary-btn {
+	color: #fff;
+	background: linear-gradient(135deg, var(--ml-lime), var(--ml-lime-deep));
+	box-shadow: 0 8px 18px rgba(124, 191, 58, 0.28);
+}
+
+.primary-btn:hover:not(:disabled) {
+	filter: brightness(1.04);
+}
+
+.ghost-btn,
+.reset-btn {
+	color: #344054;
+	background: #fff;
+	border: 1px solid #d0d5dd;
+}
+
+.ghost-btn:hover:not(:disabled),
+.reset-btn:hover:not(:disabled) {
+	background: #f8fafc;
+}
+
+.primary-btn:disabled,
+.ghost-btn:disabled {
+	opacity: 0.7;
+	cursor: wait;
+}
+
+.kpi-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.85rem;
+}
+
+@media (max-width: 1100px) {
+	.kpi-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.kpi-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.kpi-card {
+	display: flex;
+	align-items: center;
+	gap: 0.85rem;
+	border-radius: 14px;
+	padding: 1rem 1.1rem;
+	background: #fff;
+	box-shadow:
+		0 1px 2px rgba(16, 24, 40, 0.04),
+		0 8px 20px rgba(16, 24, 40, 0.05);
+	animation: rise 0.45s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.kpi-card:nth-child(2) { animation-delay: 0.05s; }
+.kpi-card:nth-child(3) { animation-delay: 0.1s; }
+.kpi-card:nth-child(4) { animation-delay: 0.15s; }
+
+.kpi-icon {
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	font-size: 1.05rem;
+	color: #fff;
+}
+
+.kpi-card.lime .kpi-icon { background: var(--ml-lime); }
+.kpi-card.orange .kpi-icon { background: var(--ml-orange); }
+.kpi-card.teal .kpi-icon { background: var(--ml-teal); }
+.kpi-card.blue .kpi-icon { background: var(--ml-blue); }
+
+.kpi-value {
+	font-size: 1.45rem;
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	color: var(--ml-ink);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+
+.kpi-label {
+	margin-top: 0.2rem;
+	font-size: 0.88rem;
+	font-weight: 600;
+	color: var(--ml-muted);
+}
+
+.panel {
+	border-radius: 16px;
+	background: #fff;
+	padding: 1rem 1.1rem 0.75rem;
+	box-shadow:
+		0 1px 2px rgba(16, 24, 40, 0.04),
+		0 10px 24px rgba(16, 24, 40, 0.06);
+	outline: 1px solid rgba(0, 0, 0, 0.06);
+	outline-offset: -1px;
+	animation: rise 0.45s cubic-bezier(0.2, 0, 0, 1) 0.12s both;
+}
+
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.search-field {
+	flex: 1 1 240px;
+	min-width: 0;
+}
+
+:host ::ng-deep .search-field .p-inputtext {
+	width: 100%;
+	min-height: 40px;
+	border: 1px solid #d0d5dd;
+	border-radius: 10px;
+	padding: 0.55rem 0.9rem 0.55rem 2.5rem;
+	font-size: 0.92rem;
+	color: #475467;
+	box-shadow: none;
+}
+
+:host ::ng-deep .search-field .p-inputtext:enabled:hover {
+	border-color: #98a2b3;
+}
+
+:host ::ng-deep .search-field .p-inputtext:enabled:focus {
+	border-color: #98a2b3;
+	box-shadow: none;
+}
+
+.filter-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	min-width: 180px;
+}
+
+.filter-field > span {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--ml-muted);
+}
+
+:host ::ng-deep .filter-field .p-select {
+	width: 100%;
+	min-width: 180px;
+	border: 1px solid #d0d5dd;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: none;
+	min-height: 40px;
+	align-items: center;
+}
+
+:host ::ng-deep .filter-field .p-select .p-select-label,
+:host ::ng-deep .filter-field .p-select .p-placeholder {
+	padding: 0.55rem 0.9rem;
+	font-size: 0.92rem;
+	color: #475467;
+}
+
+:host ::ng-deep .filter-field .p-select:not(.p-disabled):hover {
+	border-color: #98a2b3;
+}
+
+:host ::ng-deep .filter-field .p-select.p-focus,
+:host ::ng-deep .filter-field .p-select:not(.p-disabled).p-focus {
+	border-color: #98a2b3;
+	box-shadow: none;
+}
+
+:host ::ng-deep .filter-field .p-select .p-select-dropdown {
+	width: 2.25rem;
+	color: #667085;
+}
+
+.cell-strong {
+	font-weight: 700;
+	color: var(--ml-ink);
+}
+
+.cell-mono {
+	font-variant-numeric: tabular-nums;
+}
+
+.status-pill {
+	display: inline-flex;
+	align-items: center;
+	border-radius: 999px;
+	padding: 0.22rem 0.7rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+
+.status-pill.ok {
+	background: rgba(124, 191, 58, 0.16);
+	color: #3f7a12;
+}
+
+.status-pill.ko {
+	background: rgba(241, 90, 36, 0.12);
+	color: #b93810;
+}
+
+.status-pill.warn {
+	background: rgba(241, 160, 36, 0.16);
+	color: #9a6700;
+}
+
+.status-pill.muted {
+	background: rgba(102, 112, 133, 0.12);
+	color: #475467;
+}
+
+.row-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.action-btn {
+	width: 34px;
+	height: 34px;
+	border: 0;
+	border-radius: 999px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	cursor: pointer;
+	box-shadow: 0 4px 10px rgba(16, 24, 40, 0.12);
+	transition:
+		transform 0.15s cubic-bezier(0.2, 0, 0, 1),
+		filter 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.action-btn:hover {
+	filter: brightness(1.06);
+}
+
+.action-btn.edit { background: var(--ml-lime); }
+.action-btn.view { background: var(--ml-blue); }
+.action-btn.delete { background: #e11d48; }
+
+.empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.65rem;
+	padding: 2.5rem 1rem;
+	color: var(--ml-muted);
+	text-align: center;
+}
+
+.empty-state i {
+	font-size: 1.6rem;
+	color: var(--ml-lime);
+}
+
+.empty-state p {
+	margin: 0;
+	font-weight: 600;
+}
+
+.loading-state {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	min-height: 220px;
+	color: var(--ml-muted);
+	font-weight: 600;
+}
+
+.dialog-form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+}
+
+.form-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.85rem;
+}
+
+@media (max-width: 640px) {
+	.form-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.filter-field,
+	.reset-btn {
+		width: 100%;
+	}
+}
+
+.form-row {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.form-row label {
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--ml-ink);
+}
+
+:host ::ng-deep .form-row .p-inputtext,
+:host ::ng-deep .form-row .p-select,
+:host ::ng-deep .form-row .p-datepicker,
+:host ::ng-deep .form-row .p-textarea {
+	width: 100%;
+}
+
+:host ::ng-deep .pharmacies-table .p-datatable-thead > tr > th {
+	background: #fff;
+	color: var(--ml-ink);
+	font-size: 0.86rem;
+	font-weight: 700;
+	border: 0;
+	border-bottom: 1px solid #eef2f6;
+	padding: 0.85rem 0.75rem;
+}
+
+:host ::ng-deep .pharmacies-table .p-datatable-tbody > tr > td {
+	border: 0;
+	border-bottom: 1px solid #f2f4f7;
+	color: #344054;
+	font-size: 0.92rem;
+	padding: 0.95rem 0.75rem;
+}
+
+:host ::ng-deep .pharmacies-table .p-datatable-tbody > tr:hover {
+	background: #f8fafc;
+}
+
+:host ::ng-deep .pharmacies-table .p-paginator {
+	border: 0;
+	padding: 0.85rem 0.25rem 0.35rem;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+:host ::ng-deep .pharmacies-table .p-paginator-current {
+	margin-right: auto;
+	color: var(--ml-muted);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}

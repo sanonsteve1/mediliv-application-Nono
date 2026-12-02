@@ -1,0 +1,426 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-stocks">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>{{ titrePage }}</h1>
+			<p>{{ sousTitrePage }}</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi" [ngClass]="mode === 'inventaires' ? 'pi-calculator' : 'pi-plus'" aria-hidden="true"></i>
+				{{ libelleCreation }}
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des stocks...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un produit ou un point de vente"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Produit</span>
+					<p-select
+						[options]="produitFilterOptions"
+						[(ngModel)]="filtreProduit"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Produit"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Point de vente</span>
+					<p-select
+						[options]="pointVenteFilterOptions"
+						[(ngModel)]="filtrePointVente"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Point de vente"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field" *ngIf="mode !== 'alertes'">
+					<span>Niveau</span>
+					<p-select
+						[options]="alerteFilterOptions"
+						[(ngModel)]="filtreAlerte"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Niveau"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="stocksFiltres"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} lignes"
+				[rowHover]="true"
+				dataKey="idStock"
+				responsiveLayout="scroll"
+				sortField="produitLibelle"
+				[sortOrder]="1"
+				styleClass="stocks-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 12rem" pSortableColumn="produitLibelle">
+							Produit
+							<p-sortIcon field="produitLibelle" />
+						</th>
+						<th style="min-width: 11rem" pSortableColumn="pointVenteLibelle">
+							Point de vente
+							<p-sortIcon field="pointVenteLibelle" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="quantiteDisponible">
+							Disponible
+							<p-sortIcon field="quantiteDisponible" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="quantiteReservee">
+							Réservée
+							<p-sortIcon field="quantiteReservee" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="seuilAlerte">
+							Seuil
+							<p-sortIcon field="seuilAlerte" />
+						</th>
+						<th style="min-width: 7rem">Niveau</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-stock>
+					<tr>
+						<td class="cell-strong">{{ stock.produitLibelle || '-' }}</td>
+						<td>{{ stock.pointVenteLibelle || '-' }}</td>
+						<td class="cell-mono">{{ stock.quantiteDisponible ?? 0 }}</td>
+						<td class="cell-mono">{{ stock.quantiteReservee ?? 0 }}</td>
+						<td class="cell-mono">{{ stock.seuilAlerte ?? 0 }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="stock.enAlerte ? 'ko' : 'ok'">
+								{{ stock.enAlerte ? 'Alerte' : 'OK' }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button
+									type="button"
+									class="action-btn edit"
+									[title]="mode === 'inventaires' ? 'Inventorier' : 'Modifier'"
+									(click)="ouvrirDetail(stock)"
+								>
+									<i class="pi" [ngClass]="mode === 'inventaires' ? 'pi-calculator' : 'pi-pencil'" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(stock)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									*ngIf="mode !== 'inventaires'"
+									(click)="supprimer(stock)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="7">
+							<div class="empty-state">
+								<i class="pi pi-box" aria-hidden="true"></i>
+								<p>
+									{{
+										mode === 'alertes'
+											? 'Aucune alerte de rupture pour ces critères.'
+											: 'Aucune ligne de stock trouvée pour ces critères.'
+									}}
+								</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+									{{ libelleCreation }}
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(720px, 96vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '85vh'}"
+	[breakpoints]="{'760px': '96vw'}"
+	styleClass="sheet-dialog"
+>
+	<div class="catalogue-sheet">
+		<header class="catalogue-sheet-header">
+			<div>
+				<h2>{{ dialogTitre }}</h2>
+				<p>{{ dialogSousTitre }}</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerDialog()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<div class="sheet-grid">
+			<div class="form-row">
+				<label for="stock-produit">Produit <span class="req">*</span></label>
+				<p-select
+					inputId="stock-produit"
+					[options]="produitFormOptions"
+					[(ngModel)]="form.idProduit"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Choisir un produit"
+					[disabled]="dialogMode === 'detail'"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="stock-pdv">Point de vente <span class="req">*</span></label>
+				<p-select
+					inputId="stock-pdv"
+					[options]="pointVenteFormOptions"
+					[(ngModel)]="form.idPointVente"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Choisir un PDV"
+					[disabled]="dialogMode === 'detail'"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="stock-dispo">Quantité disponible</label>
+				<p-inputNumber
+					inputId="stock-dispo"
+					[(ngModel)]="form.quantiteDisponible"
+					[min]="0"
+					[useGrouping]="false"
+				></p-inputNumber>
+			</div>
+			<div class="form-row">
+				<label for="stock-reserve">Quantité réservée</label>
+				<p-inputNumber
+					inputId="stock-reserve"
+					[(ngModel)]="form.quantiteReservee"
+					[min]="0"
+					[useGrouping]="false"
+				></p-inputNumber>
+			</div>
+			<div class="form-row span-2">
+				<label for="stock-seuil">Seuil d’alerte</label>
+				<p-inputNumber
+					inputId="stock-seuil"
+					[(ngModel)]="form.seuilAlerte"
+					[min]="0"
+					[useGrouping]="false"
+				></p-inputNumber>
+			</div>
+		</div>
+
+		<footer class="catalogue-sheet-footer">
+			<span></span>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerDialog()" [disabled]="saving">Annuler</button>
+				<button type="button" class="save-btn" (click)="enregistrer()" [disabled]="saving">
+					<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+					Enregistrer
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="inventaireVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 96vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '85vh'}"
+	[breakpoints]="{'760px': '96vw'}"
+	styleClass="sheet-dialog"
+>
+	<div class="catalogue-sheet">
+		<header class="catalogue-sheet-header">
+			<div>
+				<h2>Saisie d’inventaire</h2>
+				<p>L’ajustement remplace la quantité disponible par la valeur constatée.</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerInventaire()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<div class="sheet-grid">
+			<div class="form-row span-2">
+				<label for="inv-stock">Ligne de stock <span class="req">*</span></label>
+				<p-select
+					inputId="inv-stock"
+					[options]="stocks"
+					[(ngModel)]="inventaire.idStock"
+					optionLabel="label"
+					optionValue="idStock"
+					placeholder="Choisir une ligne"
+					appendTo="body"
+					[filter]="true"
+					filterBy="label"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="inv-qte">Quantité constatée <span class="req">*</span></label>
+				<p-inputNumber
+					inputId="inv-qte"
+					[(ngModel)]="inventaire.quantite"
+					[min]="0"
+					[useGrouping]="false"
+				></p-inputNumber>
+			</div>
+			<div class="form-row">
+				<label for="inv-ref">Référence</label>
+				<input id="inv-ref" pInputText [(ngModel)]="inventaire.reference" placeholder="Ex : INV-2026-01" />
+			</div>
+			<div class="form-row span-2">
+				<label for="inv-motif">Motif</label>
+				<textarea
+					id="inv-motif"
+					pTextarea
+					[(ngModel)]="inventaire.motif"
+					rows="3"
+					placeholder="Motif de l’ajustement"
+				></textarea>
+			</div>
+		</div>
+
+		<footer class="catalogue-sheet-footer">
+			<span></span>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerInventaire()" [disabled]="saving">Annuler</button>
+				<button type="button" class="save-btn" (click)="enregistrerInventaire()" [disabled]="saving">
+					<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+					Valider l’inventaire
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(560px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as stock">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ stock.produitLibelle || 'Stock' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Produit</span>
+				<span class="value">{{ stock.produitLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Point de vente</span>
+				<span class="value">{{ stock.pointVenteLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Disponible</span>
+				<span class="value">{{ stock.quantiteDisponible ?? 0 }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Réservée</span>
+				<span class="value">{{ stock.quantiteReservee ?? 0 }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Seuil d’alerte</span>
+				<span class="value">{{ stock.seuilAlerte ?? 0 }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Niveau</span>
+				<span class="value">{{ stock.enAlerte ? 'Alerte' : 'OK' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Dernière modification</span>
+				<span class="value">{{ formaterDate(stock.dateModification) }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="save-btn" (click)="modifierDepuisRecap()">
+				<i class="pi" [ngClass]="mode === 'inventaires' ? 'pi-calculator' : 'pi-pencil'" aria-hidden="true"></i>
+				{{ mode === 'inventaires' ? 'Inventorier' : 'Modifier' }}
+			</button>
+		</div>
+	</div>
+</p-dialog>

@@ -1,0 +1,403 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-rendez-vous">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>{{ titrePage }}</h1>
+			<p>{{ sousTitrePage }}</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" *ngIf="peutCreer" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouveau rendez-vous
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des rendez-vous…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true">
+					<i [class]="kpi.icon"></i>
+				</span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un rendez-vous"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field" *ngIf="statutFiltreVisible">
+					<span>Statut</span>
+					<p-select
+						[options]="statutFilterOptions"
+						[(ngModel)]="filtreStatut"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Mode</span>
+					<p-select
+						[options]="modeOptions"
+						[(ngModel)]="filtreMode"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Spécialiste</span>
+					<p-select
+						[options]="specialisteOptions"
+						[(ngModel)]="filtreSpecialiste"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous"
+						[filter]="true"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="rendezVousFiltres"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} rendez-vous"
+				[rowHover]="true"
+				dataKey="idRendezVous"
+				responsiveLayout="scroll"
+				sortField="dateRendezVous"
+				[sortOrder]="-1"
+				styleClass="rendez-vous-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 8rem" pSortableColumn="numeroRendezVous">
+							N°
+							<p-sortIcon field="numeroRendezVous" />
+						</th>
+						<th style="min-width: 11rem" pSortableColumn="patientLibelle">
+							Patient
+							<p-sortIcon field="patientLibelle" />
+						</th>
+						<th style="min-width: 11rem" pSortableColumn="specialisteLibelle">
+							Spécialiste
+							<p-sortIcon field="specialisteLibelle" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="dateRendezVous">
+							Date
+							<p-sortIcon field="dateRendezVous" />
+						</th>
+						<th style="min-width: 7rem">Horaires</th>
+						<th style="min-width: 8rem">Mode</th>
+						<th style="min-width: 7rem" pSortableColumn="montant">
+							Tarif
+							<p-sortIcon field="montant" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="statut">
+							Statut
+							<p-sortIcon field="statut" />
+						</th>
+						<th style="width: 11rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-item>
+					<tr>
+						<td class="cell-mono cell-strong">{{ item.numeroRendezVous || '-' }}</td>
+						<td>{{ item.patientLibelle || '-' }}</td>
+						<td>{{ item.specialisteLibelle || '-' }}</td>
+						<td>{{ formaterDate(item.dateRendezVous) }}</td>
+						<td class="cell-mono">
+							{{ formaterHeure(item.heureDebut) }} – {{ formaterHeure(item.heureFin) }}
+						</td>
+						<td>{{ libelleMode(item.modeConsultation) }}</td>
+						<td class="cell-mono">{{ formaterMontant(item.montant) }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="classeStatut(item.statut)">
+								{{ libelleStatut(item.statut) }}
+							</span>
+							<div class="transition-actions" *ngIf="transitionsPour(item).length">
+								<button
+									type="button"
+									class="ghost-btn"
+									style="min-height: 28px; padding: 0 0.55rem; font-size: 0.78rem"
+									*ngFor="let s of transitionsPour(item)"
+									(click)="changerStatut(item, s)"
+								>
+									{{ libelleStatut(s) }}
+								</button>
+							</div>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button
+									type="button"
+									class="action-btn edit"
+									title="Modifier"
+									(click)="ouvrirDetail(item)"
+								>
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn view"
+									title="Voir"
+									(click)="ouvrirRecap(item)"
+								>
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									(click)="supprimer(item)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="9">
+							<div class="empty-state">
+								<i class="pi pi-calendar" aria-hidden="true"></i>
+								<p>Aucun rendez-vous trouvé pour ces critères.</p>
+								<button
+									*ngIf="peutCreer"
+									type="button"
+									class="primary-btn"
+									(click)="ouvrirCreation()"
+								>
+									Créer un rendez-vous
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[header]="dialogTitre"
+	[modal]="true"
+	[draggable]="false"
+	[style]="{width: 'min(700px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+>
+	<div class="dialog-form">
+		<div class="form-grid">
+			<div class="form-row">
+				<label for="rdv-num">N° rendez-vous</label>
+				<input
+					id="rdv-num"
+					pInputText
+					[(ngModel)]="form.numeroRendezVous"
+					[placeholder]="dialogMode === 'create' ? 'Généré automatiquement si vide' : ''"
+				/>
+			</div>
+			<div class="form-row">
+				<label>Statut</label>
+				<p-select
+					[options]="statutFormOptions"
+					[(ngModel)]="form.statut"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label>Patient</label>
+				<p-select
+					[options]="patientOptions"
+					[(ngModel)]="form.idUtilisateur"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Sélectionner"
+					[filter]="true"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label>Spécialiste</label>
+				<p-select
+					[options]="specialisteFormOptions"
+					[(ngModel)]="form.idSpecialiste"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Sélectionner"
+					[filter]="true"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label>Date</label>
+				<p-datepicker
+					[(ngModel)]="dateRdv"
+					dateFormat="dd/mm/yy"
+					[showIcon]="true"
+					appendTo="body"
+				></p-datepicker>
+			</div>
+			<div class="form-row">
+				<label>Mode</label>
+				<p-select
+					[options]="modeFormOptions"
+					[(ngModel)]="form.modeConsultation"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="rdv-debut">Heure début</label>
+				<input id="rdv-debut" type="time" [(ngModel)]="form.heureDebut" />
+			</div>
+			<div class="form-row">
+				<label for="rdv-fin">Heure fin</label>
+				<input id="rdv-fin" type="time" [(ngModel)]="form.heureFin" />
+			</div>
+			<div class="form-row">
+				<label for="rdv-montant">Tarif (XOF)</label>
+				<p-inputnumber
+					inputId="rdv-montant"
+					[(ngModel)]="form.montant"
+					[min]="0"
+					[showButtons]="false"
+				></p-inputnumber>
+			</div>
+		</div>
+		<div class="form-row">
+			<label for="rdv-motif">Motif</label>
+			<textarea id="rdv-motif" pTextarea [(ngModel)]="form.motif" rows="3"></textarea>
+		</div>
+	</div>
+
+	<div class="transition-actions" style="justify-content: flex-end; margin-top: 1rem">
+		<button type="button" class="ghost-btn" (click)="dialogVisible = false" [disabled]="saving">
+			Annuler
+		</button>
+		<button type="button" class="primary-btn" (click)="enregistrer()" [disabled]="saving">
+			<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+			{{ dialogMode === 'create' ? 'Créer' : 'Enregistrer' }}
+		</button>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as item">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ item.numeroRendezVous || 'Rendez-vous' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">N°</span>
+				<span class="value">{{ item.numeroRendezVous || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Statut</span>
+				<span class="value">{{ libelleStatut(item.statut) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Patient</span>
+				<span class="value">{{ item.patientLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Spécialiste</span>
+				<span class="value">{{ item.specialisteLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Date</span>
+				<span class="value">{{ formaterDate(item.dateRendezVous) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Horaires</span>
+				<span class="value">
+					{{ formaterHeure(item.heureDebut) }} – {{ formaterHeure(item.heureFin) }}
+				</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Mode</span>
+				<span class="value">{{ libelleMode(item.modeConsultation) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Tarif</span>
+				<span class="value">{{ formaterMontant(item.montant) }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Motif</span>
+				<span class="value">{{ item.motif || '-' }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="primary-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

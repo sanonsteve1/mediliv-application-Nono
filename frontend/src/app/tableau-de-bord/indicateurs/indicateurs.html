@@ -1,0 +1,157 @@
+<div class="indicateurs">
+	<header class="page-header">
+		<div class="page-header-main">
+			<span class="page-header-icon" aria-hidden="true">
+				<i class="pi pi-chart-bar"></i>
+			</span>
+			<div class="page-header-text">
+				<h1>Indicateurs</h1>
+				<p>Suivi détaillé des performances Mediliv - ventes, paiements et livraisons.</p>
+			</div>
+		</div>
+		<div class="page-header-actions">
+			<p-datepicker
+				class="periode-picker"
+				[(ngModel)]="plageDates"
+				selectionMode="range"
+				dateFormat="dd/mm/yy"
+				rangeSeparator=" - "
+				placeholder="jj/mm/aaaa - jj/mm/aaaa"
+				iconDisplay="button"
+				[showIcon]="true"
+				[showOnFocus]="false"
+				[showButtonBar]="true"
+				[readonlyInput]="true"
+				appendTo="body"
+				inputId="filtre-periode-indicateurs"
+				iconAriaLabel="Choisir une période"
+				(onSelect)="onPlageChange()"
+				(onClear)="onPlageChange()"
+			></p-datepicker>
+			<button type="button" class="refresh-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des indicateurs...
+	</div>
+
+	<div class="content-shell" *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true">
+					<i [class]="kpi.icon"></i>
+				</span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="tabs-shell">
+			<p-tabs [(value)]="ongletActif" [lazy]="true" styleClass="indicateurs-tabs">
+				<p-tablist>
+					<p-tab value="synthese">Synthèse</p-tab>
+					<p-tab value="analyses">Analyses</p-tab>
+				</p-tablist>
+
+				<p-tabpanels>
+					<p-tabpanel value="synthese">
+						<div class="synthese-grid">
+							<section class="panel taux-panel">
+								<div class="panel-header">
+									<h2>Taux clés</h2>
+								</div>
+								<div class="taux-list">
+									<div class="taux-item" *ngFor="let item of taux">
+										<div class="taux-top">
+											<span class="taux-label">{{ item.label }}</span>
+											<span class="taux-value">{{ item.valueLabel }}</span>
+										</div>
+										<div class="taux-bar">
+											<div class="taux-fill" [ngClass]="item.tone" [style.width.%]="item.percent"></div>
+										</div>
+									</div>
+								</div>
+							</section>
+
+							<section class="panel volumes-panel">
+								<div class="panel-header">
+									<h2>Volumes de la période</h2>
+								</div>
+								<div class="volumes-grid">
+									<div class="volume-card" *ngFor="let item of volumes" [ngClass]="item.tone">
+										<span class="volume-icon" aria-hidden="true">
+											<i [class]="item.icon"></i>
+										</span>
+										<div class="volume-content">
+											<div class="volume-value">{{ item.value }}</div>
+											<div class="volume-label">{{ item.label }}</div>
+										</div>
+									</div>
+								</div>
+							</section>
+
+							<section class="panel half">
+								<div class="panel-header">
+									<h2>Paiements par statut</h2>
+									<a class="panel-link" routerLink="/paiements/transactions">Voir</a>
+								</div>
+								<div class="chart-box">
+									<p-chart *ngIf="paiementsChart" type="doughnut" [data]="paiementsChart" [options]="doughnutOptions"></p-chart>
+									<div class="chart-empty" *ngIf="!paiementsChart">
+										<i class="pi pi-credit-card" aria-hidden="true"></i>
+										<span>Aucun paiement sur la période</span>
+									</div>
+								</div>
+							</section>
+
+							<section class="panel half">
+								<div class="panel-header">
+									<h2>Livraisons par statut</h2>
+									<a class="panel-link" routerLink="/livraisons/liste">Voir</a>
+								</div>
+								<div class="chart-box">
+									<p-chart *ngIf="livraisonsChart" type="doughnut" [data]="livraisonsChart" [options]="doughnutOptions"></p-chart>
+									<div class="chart-empty" *ngIf="!livraisonsChart">
+										<i class="pi pi-truck" aria-hidden="true"></i>
+										<span>Aucune livraison sur la période</span>
+									</div>
+								</div>
+							</section>
+						</div>
+					</p-tabpanel>
+
+					<p-tabpanel value="analyses">
+						<div class="analyses-grid">
+							<section class="panel wide">
+								<div class="panel-header">
+									<h2>{{ titreCa }}</h2>
+									<a class="panel-link" routerLink="/rapports/ventes">Rapports ventes</a>
+								</div>
+								<div class="chart-box">
+									<p-chart type="line" [data]="caChart" [options]="chartOptions"></p-chart>
+								</div>
+							</section>
+
+							<section class="panel narrow">
+								<div class="panel-header">
+									<h2>Rendez-vous sur la période</h2>
+									<a class="panel-link" routerLink="/rendez-vous/tous">Voir</a>
+								</div>
+								<div class="chart-box">
+									<p-chart type="line" [data]="rdvChart" [options]="rdvOptions"></p-chart>
+								</div>
+							</section>
+						</div>
+					</p-tabpanel>
+				</p-tabpanels>
+			</p-tabs>
+		</div>
+	</div>
+</div>

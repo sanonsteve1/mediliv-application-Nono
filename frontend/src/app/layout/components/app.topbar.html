@@ -1,0 +1,18 @@
+<div class="layout-topbar-start">
+	<a class="layout-topbar-logo gap-1" routerLink="/">
+		<p-image src="/images/fond_ecran.png" alt="Mediliv" width="40"></p-image>
+		<span>Mediliv</span>
+	</a>
+	<a #menuButton class="layout-menu-button" (click)="onMenuButtonClick()">
+		<i class="pi pi-chevron-right"></i>
+	</a>
+
+	<a #mobileMenuButton class="layout-topbar-mobile-button" (click)="onTopbarMenuToggle()">
+		<i class="pi pi-ellipsis-v"></i>
+	</a>
+</div>
+
+<div class="layout-topbar-end">
+	<div class="layout-topbar-actions-start"></div>
+	<div class="layout-topbar-actions-end"></div>
+</div>

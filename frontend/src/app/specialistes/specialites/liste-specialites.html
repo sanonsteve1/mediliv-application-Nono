@@ -1,0 +1,237 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-specialistes">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Spécialités</h1>
+			<p>Catalogue des spécialités médicales proposées sur Mediliv.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouvelle spécialité
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des spécialités…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true">
+					<i [class]="kpi.icon"></i>
+				</span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher une spécialité"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Statut</span>
+					<p-select
+						[options]="actifOptions"
+						[(ngModel)]="filtreActif"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Toutes"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="specialitesFiltrees"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} spécialités"
+				[rowHover]="true"
+				dataKey="idSpecialite"
+				responsiveLayout="scroll"
+				sortField="nom"
+				[sortOrder]="1"
+				styleClass="specialistes-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 12rem" pSortableColumn="nom">
+							Spécialité
+							<p-sortIcon field="nom" />
+						</th>
+						<th style="min-width: 16rem">Description</th>
+						<th style="min-width: 7rem" pSortableColumn="estActive">
+							Active
+							<p-sortIcon field="estActive" />
+						</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-item>
+					<tr>
+						<td class="cell-strong">{{ item.nom || '-' }}</td>
+						<td>{{ item.description || '-' }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="item.estActive !== false ? 'ok' : 'muted'">
+								{{ item.estActive !== false ? 'Oui' : 'Non' }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button
+									type="button"
+									class="action-btn edit"
+									title="Modifier"
+									(click)="ouvrirDetail(item)"
+								>
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn view"
+									title="Voir"
+									(click)="ouvrirRecap(item)"
+								>
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									(click)="supprimer(item)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="4">
+							<div class="empty-state">
+								<i class="pi pi-list" aria-hidden="true"></i>
+								<p>Aucune spécialité trouvée pour ces critères.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+									Créer une spécialité
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[header]="dialogTitre"
+	[modal]="true"
+	[draggable]="false"
+	[style]="{width: 'min(560px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+>
+	<div class="dialog-form">
+		<div class="form-row">
+			<label for="spe-nom">Nom</label>
+			<input id="spe-nom" pInputText [(ngModel)]="form.nom" />
+		</div>
+		<div class="form-row">
+			<label for="spe-desc">Description</label>
+			<textarea id="spe-desc" pTextarea [(ngModel)]="form.description" rows="4"></textarea>
+		</div>
+		<label class="form-row" style="flex-direction: row; align-items: center; gap: 0.55rem">
+			<input type="checkbox" [(ngModel)]="form.estActive" />
+			<span>Spécialité active</span>
+		</label>
+	</div>
+
+	<ng-template #footer>
+		<button type="button" class="ghost-btn" (click)="dialogVisible = false" [disabled]="saving">
+			Annuler
+		</button>
+		<button type="button" class="primary-btn" (click)="enregistrer()" [disabled]="saving">
+			<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+			{{ dialogMode === 'create' ? 'Créer' : 'Enregistrer' }}
+		</button>
+	</ng-template>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(560px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as item">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ item.nom || 'Spécialité' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Nom</span>
+				<span class="value">{{ item.nom || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Active</span>
+				<span class="value">{{ item.estActive !== false ? 'Oui' : 'Non' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Description</span>
+				<span class="value">{{ item.description || '-' }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="primary-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

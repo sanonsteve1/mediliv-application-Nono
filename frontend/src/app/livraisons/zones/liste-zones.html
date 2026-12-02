@@ -1,0 +1,80 @@
+<p-toast></p-toast>
+
+<div class="liste-livraisons zones-page">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Zones de livraison</h1>
+			<p>Suivi en temps réel des livreurs actifs sur la carte.</p>
+		</div>
+		<div class="page-header-actions">
+			<span class="live-pill" [class.off]="!live">
+				<span class="dot" aria-hidden="true"></span>
+				{{ live ? 'Temps réel' : 'Pause' }}
+			</span>
+			<button type="button" class="ghost-btn" (click)="basculerLive()">
+				<i class="pi" [ngClass]="live ? 'pi-pause' : 'pi-play'" aria-hidden="true"></i>
+				{{ live ? 'Pause' : 'Reprendre' }}
+			</button>
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+		</div>
+	</header>
+
+	<div class="zones-layout">
+		<aside class="zones-side panel">
+			<label class="filter-field">
+				<span>Livreur</span>
+				<p-select
+					[options]="livreurOptions"
+					[(ngModel)]="filtreLivreur"
+					(ngModelChange)="onFiltreChange()"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Tous"
+					appendTo="body"
+				></p-select>
+			</label>
+
+			<p class="refresh-meta" *ngIf="lastRefresh">
+				Dernière maj : {{ formaterDate(lastRefresh) }}
+			</p>
+
+			<div class="loading-state compact" *ngIf="loading">
+				<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+				Chargement…
+			</div>
+
+			<div class="livreur-list-wrap" *ngIf="!loading">
+				<ul class="livreur-list">
+					<li
+						*ngFor="let p of positionsFiltrees"
+						[class.active]="selectedId === p.idLivraison"
+						(click)="centrerSur(p)"
+					>
+						<div class="row-top">
+							<strong>{{ p.livreur }}</strong>
+							<span class="status-pill warn">{{ libelleStatut(p.statut) }}</span>
+						</div>
+						<div class="row-meta">{{ p.commandeLibelle }} · {{ p.telephone }}</div>
+						<div class="row-meta muted">{{ formaterDate(p.dateSuivi) }}</div>
+					</li>
+					<li class="empty" *ngIf="positionsFiltrees.length === 0">
+						Aucun livreur actif avec position GPS.
+						<small>Les positions apparaissent quand le livreur met à jour son statut avec GPS.</small>
+					</li>
+				</ul>
+			</div>
+
+			<div class="legend">
+				<span><i class="swatch livreur"></i> Livreur</span>
+				<span><i class="swatch dest"></i> Destination</span>
+			</div>
+		</aside>
+
+		<section class="map-panel panel">
+			<div #mapHost class="map-host" role="application" aria-label="Carte de suivi des livreurs"></div>
+		</section>
+	</div>
+</div>

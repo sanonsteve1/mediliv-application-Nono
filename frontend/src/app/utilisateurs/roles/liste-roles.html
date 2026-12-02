@@ -1,0 +1,186 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-utilisateurs">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Rôles</h1>
+			<p>Rôles applicatifs utilisés pour les autorisations.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouveau rôle
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des rôles…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un rôle"
+					/>
+				</p-iconfield>
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="rolesFiltres"
+				[paginator]="true"
+				[rows]="10"
+				[rowsPerPageOptions]="[5, 10, 25]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} rôles"
+				[rowHover]="true"
+				dataKey="idRole"
+				responsiveLayout="scroll"
+				sortField="nomRole"
+				[sortOrder]="1"
+				styleClass="utilisateurs-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 10rem" pSortableColumn="nomRole">
+							Rôle
+							<p-sortIcon field="nomRole" />
+						</th>
+						<th style="min-width: 16rem" pSortableColumn="description">
+							Description
+							<p-sortIcon field="description" />
+						</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-role>
+					<tr>
+						<td class="cell-strong">{{ role.nomRole || '-' }}</td>
+						<td>{{ role.description || '-' }}</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn edit" title="Modifier" (click)="ouvrirDetail(role)">
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(role)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn delete" title="Supprimer" (click)="supprimer(role)">
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="3">
+							<div class="empty-state">
+								<i class="pi pi-shield" aria-hidden="true"></i>
+								<p>Aucun rôle trouvé.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">Créer un rôle</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[header]="dialogTitre"
+	[modal]="true"
+	[draggable]="false"
+	[style]="{width: 'min(520px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+>
+	<div class="dialog-form">
+		<div class="form-row">
+			<label for="role-nom">Nom du rôle</label>
+			<input id="role-nom" pInputText [(ngModel)]="form.nomRole" placeholder="EX: ADMIN" />
+		</div>
+		<div class="form-row">
+			<label for="role-desc">Description</label>
+			<textarea id="role-desc" pTextarea [(ngModel)]="form.description" rows="3"></textarea>
+		</div>
+	</div>
+
+	<ng-template #footer>
+		<button type="button" class="ghost-btn" (click)="dialogVisible = false" [disabled]="saving">Annuler</button>
+		<button type="button" class="primary-btn" (click)="enregistrer()" [disabled]="saving">
+			<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+			{{ dialogMode === 'create' ? 'Créer' : 'Enregistrer' }}
+		</button>
+	</ng-template>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(520px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as role">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ role.nomRole || 'Rôle' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+		<div class="recap-grid">
+			<div class="recap-item span-2">
+				<span class="label">Nom</span>
+				<span class="value">{{ role.nomRole || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Description</span>
+				<span class="value">{{ role.description || '-' }}</span>
+			</div>
+		</div>
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="primary-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

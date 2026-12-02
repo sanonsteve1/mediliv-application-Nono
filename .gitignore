@@ -1,0 +1,22 @@
+# Secrets : ces fichiers restent sur la machine, ils ne partent pas sur GitHub.
+yenga-prod.md
+**/*-local.properties
+**/firebase-service-account.json
+**/*-firebase-adminsdk-*.json
+
+# Binaires trop lourds pour GitHub (limite : 100 Mo, rejet au-delà).
+/Mediliv.apk
+frontend/public/downloads/*.apk
+deploy/*.tar
+tmp-*
+
+# Rapports de tests générés
+frontend/playwright-report/
+frontend/test-results/
+
+# Journaux locaux
+*.log
+
+# Système
+.DS_Store
+Thumbs.db

@@ -1,0 +1,314 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-mouvements">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Mouvements</h1>
+			<p>Entrées, sorties, réservations et ajustements appliqués aux stocks.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouveau mouvement
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des mouvements...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un mouvement"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Type</span>
+					<p-select
+						[options]="typeFilterOptions"
+						[(ngModel)]="filtreType"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Type"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Stock</span>
+					<p-select
+						[options]="stockFilterOptions"
+						[(ngModel)]="filtreStock"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Stock"
+						appendTo="body"
+						[filter]="true"
+						filterBy="label"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="mouvementsFiltres"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} mouvements"
+				[rowHover]="true"
+				dataKey="idMouvement"
+				responsiveLayout="scroll"
+				styleClass="stocks-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 9rem" pSortableColumn="dateMouvement">
+							Date
+							<p-sortIcon field="dateMouvement" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="typeMouvement">
+							Type
+							<p-sortIcon field="typeMouvement" />
+						</th>
+						<th style="min-width: 14rem" pSortableColumn="stockLibelle">
+							Stock
+							<p-sortIcon field="stockLibelle" />
+						</th>
+						<th style="min-width: 6rem" pSortableColumn="quantite">
+							Quantité
+							<p-sortIcon field="quantite" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="reference">
+							Référence
+							<p-sortIcon field="reference" />
+						</th>
+						<th style="min-width: 12rem" pSortableColumn="motif">
+							Motif
+							<p-sortIcon field="motif" />
+						</th>
+						<th style="width: 7rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-mouvement>
+					<tr>
+						<td>{{ formaterDate(mouvement.dateMouvement) }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="classeType(mouvement.typeMouvement)">
+								{{ libelleType(mouvement.typeMouvement) }}
+							</span>
+						</td>
+						<td class="cell-strong">{{ mouvement.stockLibelle || '-' }}</td>
+						<td class="cell-mono">{{ mouvement.quantite ?? 0 }}</td>
+						<td>{{ mouvement.reference || '-' }}</td>
+						<td>{{ mouvement.motif || '-' }}</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(mouvement)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									(click)="supprimer(mouvement)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="7">
+							<div class="empty-state">
+								<i class="pi pi-arrows-h" aria-hidden="true"></i>
+								<p>Aucun mouvement trouvé pour ces critères.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+									Créer un mouvement
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(720px, 96vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '85vh'}"
+	[breakpoints]="{'760px': '96vw'}"
+	styleClass="sheet-dialog"
+>
+	<div class="catalogue-sheet">
+		<header class="catalogue-sheet-header">
+			<div>
+				<h2>Nouveau mouvement</h2>
+				<p>Le mouvement met à jour automatiquement la quantité du stock sélectionné.</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerDialog()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<div class="sheet-grid">
+			<div class="form-row span-2">
+				<label for="mvt-stock">Stock <span class="req">*</span></label>
+				<p-select
+					inputId="mvt-stock"
+					[options]="stocksOptions"
+					[(ngModel)]="form.idStock"
+					optionLabel="label"
+					optionValue="idStock"
+					placeholder="Choisir un stock"
+					appendTo="body"
+					[filter]="true"
+					filterBy="label"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="mvt-type">Type <span class="req">*</span></label>
+				<p-select
+					inputId="mvt-type"
+					[options]="typeFormOptions"
+					[(ngModel)]="form.typeMouvement"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Type"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="mvt-qte">Quantité <span class="req">*</span></label>
+				<p-inputNumber
+					inputId="mvt-qte"
+					[(ngModel)]="form.quantite"
+					[min]="0"
+					[useGrouping]="false"
+				></p-inputNumber>
+			</div>
+			<div class="form-row">
+				<label for="mvt-ref">Référence</label>
+				<input id="mvt-ref" pInputText [(ngModel)]="form.reference" placeholder="Ex : BL-128" />
+			</div>
+			<div class="form-row span-2">
+				<label for="mvt-motif">Motif</label>
+				<textarea
+					id="mvt-motif"
+					pTextarea
+					[(ngModel)]="form.motif"
+					rows="3"
+					placeholder="Précisez le motif du mouvement"
+				></textarea>
+			</div>
+		</div>
+
+		<footer class="catalogue-sheet-footer">
+			<span></span>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerDialog()" [disabled]="saving">Annuler</button>
+				<button type="button" class="save-btn" (click)="enregistrer()" [disabled]="saving">
+					<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+					Enregistrer
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(560px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as mouvement">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ libelleType(mouvement.typeMouvement) }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Date</span>
+				<span class="value">{{ formaterDate(mouvement.dateMouvement) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Type</span>
+				<span class="value">{{ libelleType(mouvement.typeMouvement) }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Stock</span>
+				<span class="value">{{ mouvement.stockLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Quantité</span>
+				<span class="value">{{ mouvement.quantite ?? 0 }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Référence</span>
+				<span class="value">{{ mouvement.reference || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Motif</span>
+				<span class="value">{{ mouvement.motif || '-' }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+		</div>
+	</div>
+</p-dialog>

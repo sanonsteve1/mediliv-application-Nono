@@ -1,0 +1,17 @@
+package com.onea.abcash.repository;
+
+import com.onea.abcash.domain.Paiement;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface PaiementRepository extends JpaRepository<Paiement, UUID> {
+
+    List<Paiement> findByIdCommande(UUID idCommande);
+
+    Optional<Paiement> findByReferencePaiement(String referencePaiement);
+}

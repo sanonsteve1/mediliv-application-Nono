@@ -1,0 +1,355 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-etablissements">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>{{ titrePage }}</h1>
+			<p>{{ sousTitrePage }}</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				{{ libelleCreation }}
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des établissements…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true">
+					<i [class]="kpi.icon"></i>
+				</span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un établissement"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Ville</span>
+					<p-select
+						[options]="villeOptions"
+						[(ngModel)]="filtreVille"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Toutes"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Statut</span>
+					<p-select
+						[options]="statutOptions"
+						[(ngModel)]="filtreStatut"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="etablissementsFiltres"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} établissements"
+				[rowHover]="true"
+				dataKey="idEtablissement"
+				responsiveLayout="scroll"
+				sortField="nom"
+				[sortOrder]="1"
+				styleClass="etablissements-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 12rem" pSortableColumn="nom">
+							Nom
+							<p-sortIcon field="nom" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="typeNom">
+							Type
+							<p-sortIcon field="typeNom" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="ville">
+							Ville
+							<p-sortIcon field="ville" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="telephone">
+							Téléphone
+							<p-sortIcon field="telephone" />
+						</th>
+						<th style="min-width: 10rem" pSortableColumn="courriel">
+							E-mail
+							<p-sortIcon field="courriel" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="statutValidation">
+							Statut
+							<p-sortIcon field="statutValidation" />
+						</th>
+						<th style="width: 11rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-item>
+					<tr>
+						<td class="cell-strong">{{ item.nom || '-' }}</td>
+						<td>{{ item.typeNom || '-' }}</td>
+						<td>{{ item.ville || '-' }}</td>
+						<td class="cell-mono">{{ item.telephone || '-' }}</td>
+						<td>{{ item.courriel || '-' }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="classeStatut(item.statutValidation)">
+								{{ libelleStatut(item.statutValidation) }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button
+									type="button"
+									class="action-btn edit"
+									title="Modifier"
+									(click)="ouvrirDetail(item)"
+								>
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn view"
+									title="Voir"
+									(click)="ouvrirRecap(item)"
+								>
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									(click)="supprimer(item)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="7">
+							<div class="empty-state">
+								<i class="pi pi-building" aria-hidden="true"></i>
+								<p>Aucun établissement trouvé pour ces critères.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+									{{ libelleCreation }}
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[header]="dialogTitre"
+	[modal]="true"
+	[draggable]="false"
+	[style]="{width: 'min(680px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+>
+	<div class="dialog-form">
+		<div class="form-grid">
+			<div class="form-row">
+				<label>Type</label>
+				<p-select
+					[options]="typeFormOptions"
+					[(ngModel)]="form.idType"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Sélectionner"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label>Statut</label>
+				<p-select
+					[options]="statutFormOptions"
+					[(ngModel)]="form.statutValidation"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+		</div>
+		<div class="form-row">
+			<label for="eta-nom">Nom</label>
+			<input id="eta-nom" pInputText [(ngModel)]="form.nom" autocomplete="organization" />
+		</div>
+		<div class="form-grid">
+			<div class="form-row">
+				<label for="eta-tel">Téléphone</label>
+				<input id="eta-tel" pInputText [(ngModel)]="form.telephone" autocomplete="tel" />
+			</div>
+			<div class="form-row">
+				<label for="eta-mail">E-mail</label>
+				<input id="eta-mail" pInputText type="email" [(ngModel)]="form.courriel" autocomplete="email" />
+			</div>
+		</div>
+		<div class="form-grid">
+			<div class="form-row">
+				<label for="eta-ville">Ville</label>
+				<input id="eta-ville" pInputText [(ngModel)]="form.ville" />
+			</div>
+			<div class="form-row">
+				<label for="eta-commune">Commune</label>
+				<input id="eta-commune" pInputText [(ngModel)]="form.commune" />
+			</div>
+		</div>
+		<div class="form-row">
+			<label for="eta-adresse">Adresse</label>
+			<input id="eta-adresse" pInputText [(ngModel)]="form.adresse" autocomplete="street-address" />
+		</div>
+		<div class="form-row">
+			<label for="eta-services">Services</label>
+			<textarea
+				id="eta-services"
+				pTextarea
+				[(ngModel)]="form.services"
+				rows="2"
+				placeholder="Urgences, Maternité, Consultations"
+			></textarea>
+		</div>
+		<div class="form-row">
+			<label for="eta-horaires">Horaires</label>
+			<textarea
+				id="eta-horaires"
+				pTextarea
+				[(ngModel)]="form.horaires"
+				rows="4"
+				placeholder="lundi: 08:00-20:00&#10;mardi: 08:00-20:00"
+			></textarea>
+		</div>
+	</div>
+
+	<ng-template #footer>
+		<button type="button" class="ghost-btn" (click)="dialogVisible = false" [disabled]="saving">
+			Annuler
+		</button>
+		<button type="button" class="primary-btn" (click)="enregistrer()" [disabled]="saving">
+			<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+			{{ dialogMode === 'create' ? 'Créer' : 'Enregistrer' }}
+		</button>
+	</ng-template>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as item">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ item.nom || 'Établissement' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Nom</span>
+				<span class="value">{{ item.nom || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Type</span>
+				<span class="value">{{ item.typeNom || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Statut</span>
+				<span class="value">{{ libelleStatut(item.statutValidation) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Téléphone</span>
+				<span class="value">{{ item.telephone || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">E-mail</span>
+				<span class="value">{{ item.courriel || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Ville</span>
+				<span class="value">{{ item.ville || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Commune</span>
+				<span class="value">{{ item.commune || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Adresse</span>
+				<span class="value">{{ item.adresse || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Services</span>
+				<span class="value">{{ formaterServicesAffichage(item.services) || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Horaires</span>
+				<span class="value" style="white-space: pre-line">{{ formaterHorairesAffichage(item.horaires) || '-' }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="primary-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

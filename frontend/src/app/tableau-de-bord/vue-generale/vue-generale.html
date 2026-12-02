@@ -1,0 +1,82 @@
+<div class="vue-generale">
+	<header class="page-header">
+		<div class="page-header-main">
+			<span class="page-header-icon" aria-hidden="true">
+				<i class="pi pi-chart-line"></i>
+			</span>
+			<div class="page-header-text">
+				<h1>Vue générale</h1>
+				<p>Pilotage Mediliv - commandes, livraisons et pharmacies.</p>
+			</div>
+		</div>
+		<div class="page-header-actions">
+			<p-datepicker
+				class="periode-picker"
+				[(ngModel)]="plageDates"
+				selectionMode="range"
+				dateFormat="dd/mm/yy"
+				rangeSeparator=" - "
+				placeholder="jj/mm/aaaa - jj/mm/aaaa"
+				iconDisplay="button"
+				[showIcon]="true"
+				[showOnFocus]="false"
+				[showButtonBar]="true"
+				[readonlyInput]="true"
+				appendTo="body"
+				inputId="filtre-periode"
+				iconAriaLabel="Choisir une période"
+				(onSelect)="onPlageChange()"
+				(onClear)="onPlageChange()"
+			></p-datepicker>
+			<button type="button" class="refresh-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement du tableau de bord...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true">
+					<i [class]="kpi.icon"></i>
+				</span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="content-grid">
+			<section class="panel wide">
+				<div class="panel-header">
+					<h2>{{ titreEvolution }}</h2>
+					<a class="panel-link" routerLink="/rapports/commandes">Voir les rapports</a>
+				</div>
+				<div style="height: 320px">
+					<p-chart type="line" [data]="commandesChart" [options]="chartOptions" height="320"></p-chart>
+				</div>
+			</section>
+
+			<section class="panel narrow">
+				<div class="panel-header">
+					<h2>Statuts commandes</h2>
+					<a class="panel-link" routerLink="/commandes/toutes">Toutes</a>
+				</div>
+				<div class="chart-slot">
+					<p-chart *ngIf="statutsChart" type="doughnut" [data]="statutsChart" [options]="doughnutOptions" height="320"></p-chart>
+					<div class="chart-empty" *ngIf="!statutsChart">
+						<i class="pi pi-chart-pie" aria-hidden="true"></i>
+						<span>Aucune commande sur la période</span>
+					</div>
+				</div>
+			</section>
+		</div>
+	</ng-container>
+</div>

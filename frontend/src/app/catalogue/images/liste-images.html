@@ -1,0 +1,341 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-images">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Images</h1>
+			<p>Images rattachées aux produits du catalogue.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouvelle image
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des images...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onFiltreChange()"
+						placeholder="Rechercher une image"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Produit</span>
+					<p-select
+						[options]="produitFilterOptions"
+						[(ngModel)]="filtreProduit"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous les produits"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Principale</span>
+					<p-select
+						[options]="principaleFilterOptions"
+						[(ngModel)]="filtrePrincipale"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Toutes"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="imagesFiltrees"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} images"
+				[rowHover]="true"
+				dataKey="idImage"
+				responsiveLayout="scroll"
+				sortField="ordreAffichage"
+				[sortOrder]="1"
+				styleClass="images-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 12rem" pSortableColumn="produitLibelle">
+							Produit
+							<p-sortIcon field="produitLibelle" />
+						</th>
+						<th style="min-width: 16rem" pSortableColumn="urlImage">
+							Image
+							<p-sortIcon field="urlImage" />
+						</th>
+						<th style="min-width: 6rem" pSortableColumn="ordreAffichage">
+							Ordre
+							<p-sortIcon field="ordreAffichage" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="estPrincipale">
+							Principale
+							<p-sortIcon field="estPrincipale" />
+						</th>
+						<th style="width: 7rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-image>
+					<tr>
+						<td class="cell-strong">{{ image.produitLibelle || '-' }}</td>
+						<td class="cell-mono">{{ image.urlImage || '-' }}</td>
+						<td>{{ image.ordreAffichage ?? 0 }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="image.estPrincipale ? 'ok' : 'muted'">
+								{{ image.estPrincipale ? 'Oui' : 'Non' }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn edit" title="Modifier" (click)="ouvrirDetail(image)">
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(image)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn delete" title="Supprimer" (click)="supprimer(image)">
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="5">
+							<div class="empty-state">
+								<i class="pi pi-images" aria-hidden="true"></i>
+								<p>Aucune image trouvée pour ces critères.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">Ajouter une image</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(720px, 96vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '85vh'}"
+	[breakpoints]="{'760px': '96vw'}"
+	styleClass="sheet-dialog"
+>
+	<div class="catalogue-sheet">
+		<header class="catalogue-sheet-header">
+			<div>
+				<h2>{{ dialogTitre }}</h2>
+				<p>{{ dialogSousTitre }}</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerDialog()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<div class="sheet-grid">
+			<div class="form-row span-2">
+				<label for="img-produit">Produit <span class="req">*</span></label>
+				<div class="field-shell select-shell">
+					<i class="pi pi-box field-icon" aria-hidden="true"></i>
+					<p-select
+						inputId="img-produit"
+						[options]="produitFormOptions"
+						[(ngModel)]="form.idProduit"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Choisir un produit"
+						appendTo="body"
+					></p-select>
+				</div>
+			</div>
+
+			<div class="form-row">
+				<label for="img-ordre">Ordre d’affichage</label>
+				<div class="field-shell number-shell">
+					<i class="pi pi-sort-numeric-up field-icon" aria-hidden="true"></i>
+					<p-inputnumber
+						inputId="img-ordre"
+						[(ngModel)]="form.ordreAffichage"
+						[min]="0"
+						[showButtons]="true"
+						buttonLayout="horizontal"
+					></p-inputnumber>
+				</div>
+			</div>
+
+			<div class="form-row">
+				<label>Image principale</label>
+				<div class="status-row">
+					<p-toggleswitch [(ngModel)]="estPrincipale" inputId="img-principale"></p-toggleswitch>
+					<label for="img-principale" class="status-label">Principale</label>
+				</div>
+			</div>
+
+			<div class="form-row span-2">
+				<label>Fichier image <span class="req">*</span></label>
+				<div
+					class="dropzone"
+					[class.has-preview]="!!imageApercu"
+					[class.dragover]="imageSurvolee"
+					(dragover)="onImageDragOver($event)"
+					(dragleave)="onImageDragLeave()"
+					(drop)="onImageDrop($event)"
+					(click)="fileInput.click()"
+				>
+					<input
+						#fileInput
+						type="file"
+						accept="image/png,image/jpeg,image/jpg,image/webp"
+						(change)="onImageSelection($event)"
+						hidden
+					/>
+					<img *ngIf="imageApercu" [src]="imageApercu" alt="Aperçu image" />
+					<div class="dropzone-empty" *ngIf="!imageApercu">
+						<span class="dropzone-illu" aria-hidden="true"><i class="pi pi-images"></i></span>
+						<strong>Glisser-déposer une image ou cliquer pour parcourir</strong>
+						<small>Formats : JPG, PNG • Taille max : 5 Mo</small>
+					</div>
+					<button
+						type="button"
+						class="dropzone-remove"
+						*ngIf="imageApercu"
+						(click)="retirerImage(); $event.stopPropagation()"
+						[disabled]="saving || uploadingImage"
+					>
+						Retirer
+					</button>
+				</div>
+				<small class="image-hint" *ngIf="nomFichierImage">{{ nomFichierImage }}</small>
+			</div>
+		</div>
+
+		<footer class="catalogue-sheet-footer">
+			<button
+				type="button"
+				class="reset-link"
+				(click)="reinitialiserFormulaire()"
+				[disabled]="saving || uploadingImage || dialogMode === 'detail'"
+			>
+				<i class="pi pi-refresh" aria-hidden="true"></i>
+				Réinitialiser
+			</button>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerDialog()" [disabled]="saving || uploadingImage">
+					Annuler
+				</button>
+				<button type="button" class="save-btn" (click)="enregistrer()" [disabled]="saving || uploadingImage">
+					<i
+						class="pi"
+						[ngClass]="saving || uploadingImage ? 'pi-spin pi-spinner' : 'pi-check'"
+						aria-hidden="true"
+					></i>
+					Enregistrer
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(560px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as image">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ image.produitLibelle || 'Image produit' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item span-2" *ngIf="urlPublique(image.urlImage) as imageUrl">
+				<span class="label">Aperçu</span>
+				<div class="recap-media">
+					<img [src]="imageUrl" [alt]="image.produitLibelle || 'Image produit'" />
+				</div>
+			</div>
+			<div class="recap-item">
+				<span class="label">Produit</span>
+				<span class="value">{{ image.produitLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Ordre</span>
+				<span class="value">{{ image.ordreAffichage ?? 0 }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Principale</span>
+				<span class="value">{{ image.estPrincipale ? 'Oui' : 'Non' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">URL</span>
+				<span class="value">{{ image.urlImage || '-' }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="save-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

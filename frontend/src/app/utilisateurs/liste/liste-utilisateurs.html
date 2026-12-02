@@ -1,0 +1,328 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-utilisateurs">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Utilisateurs</h1>
+			<p>Comptes Mediliv et leurs rôles applicatifs.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouvel utilisateur
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des utilisateurs…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un utilisateur"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Statut</span>
+					<p-select
+						[options]="statutOptions"
+						[(ngModel)]="filtreStatut"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Rôle</span>
+					<p-select
+						[options]="roleOptions"
+						[(ngModel)]="filtreRole"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						[filter]="true"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="utilisateursFiltres"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} utilisateurs"
+				[rowHover]="true"
+				dataKey="idUtilisateur"
+				responsiveLayout="scroll"
+				sortField="nom"
+				[sortOrder]="1"
+				styleClass="utilisateurs-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 11rem" pSortableColumn="nom">
+							Nom
+							<p-sortIcon field="nom" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="telephone">
+							Téléphone
+							<p-sortIcon field="telephone" />
+						</th>
+						<th style="min-width: 11rem" pSortableColumn="courriel">
+							E-mail
+							<p-sortIcon field="courriel" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="rolesLibelle">
+							Rôles
+							<p-sortIcon field="rolesLibelle" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="statut">
+							Statut
+							<p-sortIcon field="statut" />
+						</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-item>
+					<tr>
+						<td class="cell-strong">{{ libellePersonne(item) }}</td>
+						<td class="cell-mono">{{ item.telephone || '-' }}</td>
+						<td>{{ item.courriel || '-' }}</td>
+						<td>{{ item.rolesLibelle || '-' }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="classeStatut(item.statut)">
+								{{ libelleStatut(item.statut) }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn edit" title="Modifier" (click)="ouvrirDetail(item)">
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(item)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn delete" title="Supprimer" (click)="supprimer(item)">
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="6">
+							<div class="empty-state">
+								<i class="pi pi-users" aria-hidden="true"></i>
+								<p>Aucun utilisateur trouvé pour ces critères.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+									Créer un utilisateur
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[header]="dialogTitre"
+	[modal]="true"
+	[draggable]="false"
+	[style]="{width: 'min(680px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+>
+	<div class="dialog-form">
+		<div class="form-grid">
+			<div class="form-row">
+				<label for="u-prenom">Prénom</label>
+				<input id="u-prenom" pInputText [(ngModel)]="form.prenom" autocomplete="given-name" />
+			</div>
+			<div class="form-row">
+				<label for="u-nom">Nom</label>
+				<input id="u-nom" pInputText [(ngModel)]="form.nom" autocomplete="family-name" />
+			</div>
+		</div>
+		<div class="form-grid">
+			<div class="form-row">
+				<label for="u-tel">Téléphone</label>
+				<input id="u-tel" pInputText [(ngModel)]="form.telephone" autocomplete="tel" />
+			</div>
+			<div class="form-row">
+				<label for="u-mail">E-mail</label>
+				<input id="u-mail" pInputText type="email" [(ngModel)]="form.courriel" autocomplete="email" />
+			</div>
+		</div>
+		<div class="form-grid">
+			<div class="form-row">
+				<label for="u-mdp">Mot de passe</label>
+				<p-password
+					inputId="u-mdp"
+					[(ngModel)]="form.motDePasse"
+					[feedback]="false"
+					[toggleMask]="true"
+					styleClass="w-full"
+					inputStyleClass="w-full"
+					[placeholder]="dialogMode === 'detail' ? 'Laisser vide pour ne pas changer' : ''"
+				></p-password>
+			</div>
+			<div class="form-row">
+				<label>Statut</label>
+				<p-select
+					[options]="statutFormOptions"
+					[(ngModel)]="form.statut"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+		</div>
+		<div class="form-grid">
+			<div class="form-row">
+				<label>Sexe</label>
+				<p-select
+					[options]="sexeOptions"
+					[(ngModel)]="form.sexe"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label>Date de naissance</label>
+				<p-datepicker
+					[(ngModel)]="dateNaissance"
+					dateFormat="dd/mm/yy"
+					[showIcon]="true"
+					appendTo="body"
+				></p-datepicker>
+			</div>
+		</div>
+		<div class="form-row" *ngIf="dialogMode === 'create'">
+			<label>Rôle initial</label>
+			<p-select
+				[options]="roleFormOptions"
+				[(ngModel)]="roleInitial"
+				optionLabel="label"
+				optionValue="value"
+				placeholder="CLIENT par défaut"
+				[showClear]="true"
+				appendTo="body"
+			></p-select>
+		</div>
+	</div>
+
+	<ng-template #footer>
+		<button type="button" class="ghost-btn" (click)="dialogVisible = false" [disabled]="saving">Annuler</button>
+		<button type="button" class="primary-btn" (click)="enregistrer()" [disabled]="saving">
+			<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+			{{ dialogMode === 'create' ? 'Créer' : 'Enregistrer' }}
+		</button>
+	</ng-template>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as item">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ libellePersonne(item) }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Nom</span>
+				<span class="value">{{ libellePersonne(item) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Statut</span>
+				<span class="value">{{ libelleStatut(item.statut) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Téléphone</span>
+				<span class="value">{{ item.telephone || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">E-mail</span>
+				<span class="value">{{ item.courriel || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Sexe</span>
+				<span class="value">{{ libelleSexe(item.sexe) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Naissance</span>
+				<span class="value">{{ formaterDate(item.dateNaissance) }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Rôles</span>
+				<span class="value">{{ item.rolesLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Créé le</span>
+				<span class="value">{{ formaterDate(item.dateCreation) }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="primary-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

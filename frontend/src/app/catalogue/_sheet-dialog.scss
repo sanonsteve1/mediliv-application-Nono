@@ -1,0 +1,367 @@
+:host ::ng-deep .sheet-dialog.p-dialog {
+	border-radius: 18px;
+	overflow: hidden;
+	box-shadow: 0 24px 60px rgba(16, 24, 40, 0.18);
+}
+
+:host ::ng-deep .sheet-dialog .p-dialog-content {
+	padding: 0;
+	background: #fff;
+}
+
+.catalogue-sheet {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 1.25rem 1.35rem 1.1rem;
+}
+
+.catalogue-sheet-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.catalogue-sheet-header h2 {
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	color: var(--ml-ink);
+}
+
+.catalogue-sheet-header p {
+	margin: 0.35rem 0 0;
+	color: var(--ml-muted);
+	font-size: 0.92rem;
+}
+
+.close-btn {
+	width: 36px;
+	height: 36px;
+	border: 0;
+	border-radius: 999px;
+	background: #f2f4f7;
+	color: #475467;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition:
+		background-color 0.2s ease,
+		transform 0.15s ease;
+}
+
+.close-btn:hover {
+	background: #e4e7ec;
+}
+
+.close-btn:active {
+	transform: scale(0.96);
+}
+
+.sheet-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.95rem 1rem;
+}
+
+.sheet-grid.single {
+	grid-template-columns: 1fr;
+}
+
+.form-row {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+.form-row.span-2 {
+	grid-column: 1 / -1;
+}
+
+.form-row > label,
+.label-row label {
+	font-size: 0.84rem;
+	font-weight: 700;
+	color: var(--ml-ink);
+}
+
+.req {
+	color: #e11d48;
+}
+
+.label-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.label-row small,
+.image-hint {
+	color: var(--ml-muted);
+	font-size: 0.78rem;
+	font-weight: 600;
+}
+
+.field-shell {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	border: 1px solid #d0d5dd;
+	border-radius: 10px;
+	background: #fff;
+	transition:
+		border-color 0.2s ease,
+		box-shadow 0.2s ease;
+}
+
+.field-shell:focus-within {
+	border-color: #84a9ff;
+	box-shadow: 0 0 0 3px rgba(27, 111, 232, 0.12);
+}
+
+.field-icon {
+	position: absolute;
+	left: 0.85rem;
+	color: #98a2b3;
+	font-size: 0.95rem;
+	pointer-events: none;
+	z-index: 1;
+}
+
+:host ::ng-deep .field-shell .p-inputtext,
+:host ::ng-deep .field-shell .p-select,
+:host ::ng-deep .field-shell .p-inputnumber,
+:host ::ng-deep .field-shell .p-inputnumber-input {
+	width: 100%;
+	border: 0 !important;
+	box-shadow: none !important;
+	background: transparent !important;
+}
+
+:host ::ng-deep .field-shell .p-inputtext {
+	padding: 0.7rem 0.9rem 0.7rem 2.5rem;
+	min-height: 44px;
+}
+
+:host ::ng-deep .field-shell.select-shell .p-select {
+	padding-left: 1.7rem;
+	min-height: 44px;
+}
+
+:host ::ng-deep .field-shell.number-shell .p-inputnumber {
+	padding-left: 2.1rem;
+}
+
+:host ::ng-deep .field-shell.number-shell .p-inputnumber-input {
+	padding-left: 0.4rem;
+}
+
+:host ::ng-deep .form-row .p-textarea {
+	width: 100%;
+	border: 1px solid #d0d5dd;
+	border-radius: 10px;
+	padding: 0.75rem 0.9rem;
+	resize: vertical;
+	min-height: 96px;
+}
+
+:host ::ng-deep .form-row .p-textarea:enabled:focus {
+	border-color: #84a9ff;
+	box-shadow: 0 0 0 3px rgba(27, 111, 232, 0.12);
+}
+
+.status-row {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-height: 44px;
+}
+
+.status-label {
+	font-weight: 700;
+	color: var(--ml-ink);
+	cursor: pointer;
+}
+
+:host ::ng-deep .status-row .p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-slider {
+	background: var(--ml-blue);
+}
+
+.dropzone {
+	position: relative;
+	min-height: 168px;
+	border: 1.5px dashed #c7d7fe;
+	border-radius: 14px;
+	background: linear-gradient(180deg, #f8fbff 0%, #f3f7ff 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	cursor: pointer;
+	overflow: hidden;
+	transition:
+		border-color 0.2s ease,
+		background-color 0.2s ease;
+}
+
+.dropzone:hover,
+.dropzone.dragover {
+	border-color: var(--ml-blue);
+	background: #eef4ff;
+}
+
+.dropzone.has-preview {
+	padding: 0;
+	background: #0f172a;
+}
+
+.dropzone img {
+	width: 100%;
+	height: 168px;
+	object-fit: cover;
+	display: block;
+}
+
+.dropzone-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 0.45rem;
+	color: #475467;
+}
+
+.dropzone-illu {
+	width: 52px;
+	height: 52px;
+	border-radius: 14px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: #fff;
+	color: var(--ml-blue);
+	font-size: 1.35rem;
+	box-shadow: 0 8px 18px rgba(27, 111, 232, 0.12);
+	margin-bottom: 0.2rem;
+}
+
+.dropzone-empty strong {
+	font-size: 0.9rem;
+	font-weight: 700;
+	color: #344054;
+	max-width: 16rem;
+}
+
+.dropzone-empty small {
+	font-size: 0.78rem;
+	color: #98a2b3;
+	font-weight: 600;
+}
+
+.dropzone-remove {
+	position: absolute;
+	right: 0.65rem;
+	bottom: 0.65rem;
+	border: 0;
+	border-radius: 8px;
+	padding: 0.4rem 0.7rem;
+	background: rgba(255, 255, 255, 0.92);
+	color: #b93810;
+	font: inherit;
+	font-size: 0.8rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.catalogue-sheet-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-top: 0.35rem;
+	border-top: 1px solid #eef2f6;
+	margin-top: 0.25rem;
+}
+
+.reset-link {
+	border: 0;
+	background: transparent;
+	color: var(--ml-blue);
+	font: inherit;
+	font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	cursor: pointer;
+	padding: 0.4rem 0.2rem;
+}
+
+.reset-link:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.footer-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+}
+
+.save-btn {
+	border: 0;
+	border-radius: 10px;
+	min-height: 42px;
+	padding: 0 1.15rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+	color: #fff;
+	background: linear-gradient(135deg, var(--ml-blue), var(--ml-blue-deep));
+	box-shadow: 0 10px 22px rgba(27, 111, 232, 0.28);
+	transition:
+		transform 0.15s ease,
+		filter 0.2s ease;
+}
+
+.save-btn:hover:not(:disabled) {
+	filter: brightness(1.05);
+}
+
+.save-btn:active:not(:disabled) {
+	transform: scale(0.97);
+}
+
+.save-btn:disabled {
+	opacity: 0.7;
+	cursor: wait;
+}
+
+@media (max-width: 760px) {
+	.sheet-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.catalogue-sheet-footer {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.footer-actions {
+		width: 100%;
+	}
+
+	.footer-actions .ghost-btn,
+	.footer-actions .save-btn {
+		flex: 1;
+	}
+}

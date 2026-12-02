@@ -1,0 +1,243 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-livraisons">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Suivi des livraisons</h1>
+			<p>Historique des points de suivi GPS / statut sur les courses.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouveau suivi
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement du suivi...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un suivi"
+					/>
+				</p-iconfield>
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="suivisFiltres"
+				[paginator]="true"
+				[rows]="10"
+				[rowsPerPageOptions]="[5, 10, 25]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} suivis"
+				[rowHover]="true"
+				dataKey="idSuivi"
+				responsiveLayout="scroll"
+				styleClass="stocks-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 9rem" pSortableColumn="dateSuivi">
+							Date
+							<p-sortIcon field="dateSuivi" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="livraisonLibelle">
+							Commande
+							<p-sortIcon field="livraisonLibelle" />
+						</th>
+						<th style="min-width: 9rem">Livreur</th>
+						<th style="min-width: 8rem">Statut</th>
+						<th style="min-width: 12rem">Commentaire</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-suivi>
+					<tr>
+						<td class="cell-mono">{{ formaterDate(suivi.dateSuivi) }}</td>
+						<td class="cell-strong">{{ suivi.livraisonLibelle || '-' }}</td>
+						<td>{{ suivi.livreurLibelle || '-' }}</td>
+						<td>{{ libelleStatut(suivi.statut) }}</td>
+						<td>{{ suivi.commentaire || '-' }}</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(suivi)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn edit" title="Modifier" (click)="ouvrirDetail(suivi)">
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn delete" title="Supprimer" (click)="supprimer(suivi)">
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="6">
+							<div class="empty-state">
+								<i class="pi pi-map-marker" aria-hidden="true"></i>
+								<p>Aucun point de suivi enregistré.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">Nouveau suivi</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 96vw)'}"
+	styleClass="sheet-dialog"
+>
+	<div class="catalogue-sheet">
+		<header class="catalogue-sheet-header">
+			<div>
+				<h2>{{ dialogMode === 'create' ? 'Nouveau suivi' : 'Modifier le suivi' }}</h2>
+				<p>Enregistrez un point de suivi pour une livraison.</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerDialog()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<div class="sheet-grid">
+			<div class="form-row span-2">
+				<label for="suivi-liv">Livraison <span class="req">*</span></label>
+				<p-select
+					inputId="suivi-liv"
+					[options]="livraisonFormOptions"
+					[(ngModel)]="form.idLivraison"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Choisir une livraison"
+					[disabled]="dialogMode === 'detail'"
+					appendTo="body"
+					[filter]="true"
+					filterBy="label"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="suivi-statut">Statut <span class="req">*</span></label>
+				<p-select
+					inputId="suivi-statut"
+					[options]="statutFormOptions"
+					[(ngModel)]="form.statut"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="suivi-gps">Coordonnées</label>
+				<input id="suivi-gps" pInputText [(ngModel)]="form.coordonnees" placeholder="lat,lng" />
+			</div>
+			<div class="form-row span-2">
+				<label for="suivi-com">Commentaire</label>
+				<textarea id="suivi-com" pTextarea [(ngModel)]="form.commentaire" rows="3"></textarea>
+			</div>
+		</div>
+
+		<footer class="catalogue-sheet-footer">
+			<span></span>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerDialog()" [disabled]="saving">Annuler</button>
+				<button type="button" class="save-btn" (click)="enregistrer()" [disabled]="saving">
+					<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+					Enregistrer
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(520px, 94vw)'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as suivi">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif suivi</h2>
+				<p>{{ suivi.livraisonLibelle || 'Suivi' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Date</span>
+				<span class="value">{{ formaterDate(suivi.dateSuivi) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Statut</span>
+				<span class="value">{{ libelleStatut(suivi.statut) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Livreur</span>
+				<span class="value">{{ suivi.livreurLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Coordonnées</span>
+				<span class="value">{{ suivi.coordonnees || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Commentaire</span>
+				<span class="value">{{ suivi.commentaire || '-' }}</span>
+			</div>
+		</div>
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="save-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

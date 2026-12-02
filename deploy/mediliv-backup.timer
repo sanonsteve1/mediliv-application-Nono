@@ -1,0 +1,10 @@
+[Unit]
+Description=Sauvegarde quotidienne de la base Mediliv
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+Unit=mediliv-backup.service
+
+[Install]
+WantedBy=timers.target

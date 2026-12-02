@@ -1,0 +1,188 @@
+<div class="login-page">
+	<div class="login-card">
+		<section class="login-form">
+			<div class="brand">
+				<svg class="brand-mark" viewBox="0 0 72 72" aria-hidden="true">
+					<circle cx="28" cy="30" r="22" fill="#12a36a" />
+					<rect x="24.2" y="16" width="7.6" height="28" rx="2.2" fill="#fff" />
+					<rect x="14" y="26.2" width="28" height="7.6" rx="2.2" fill="#fff" />
+					<path
+						d="M46.5 46.2c.2-4.6 4.4-7.2 7.6-9.4 2.2-1.5 4.4-2.8 4.4-5.3 0-2.3-1.8-3.8-4-3.8-2.4 0-3.8 1.7-4.2 3.2h-3.4c.5-3.6 3.4-6.4 7.6-6.4 4.6 0 7.8 3 7.8 7.1 0 4.2-2.8 6.4-5.4 8.2-2.2 1.5-4.2 2.8-4.4 4.6h-6z"
+						fill="#12a36a"
+					/>
+					<path
+						d="M58.2 40.2c2.2-2.4 6.6-2.2 8.4.4 1.6 2.3.6 5.2-1.2 7.2-1.6 1.8-4.4 3.6-7.2 5.2-2.8-1.6-5.6-3.4-7.2-5.2-1.8-2-2.8-4.9-1.2-7.2 1.8-2.6 6.2-2.8 8.4-.4z"
+						fill="#7ed0a8"
+					/>
+					<path d="M62.5 28.5c2.2 1.2 3.2 3.6 2.2 6.2-1.6-1.2-3.6-1.6-5.4-.8 1.2-2.2 2-4 3.2-5.4z" fill="#1f8f62" />
+				</svg>
+				<div class="brand-text">
+					<div class="brand-name"><span class="medi">MEDI</span><span class="liv">Liv</span></div>
+					<span class="brand-tagline">Votre santé, notre priorité</span>
+				</div>
+			</div>
+
+			<div class="welcome">
+				<h1>Bienvenue</h1>
+				<p>Connectez-vous à votre espace d’administration <strong>Mediliv</strong>.</p>
+			</div>
+
+			<form class="fields" (ngSubmit)="connecter()">
+				@if (erreur) {
+					<div class="login-error" role="alert">
+						<i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+						<span>{{ erreur }}</span>
+					</div>
+				}
+
+				<label class="field">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<circle cx="12" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7" />
+						<path d="M6.2 18.2c.8-2.8 3-4.2 5.8-4.2s5 1.4 5.8 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+					</svg>
+					<input
+						type="tel"
+						name="telephone"
+						[(ngModel)]="telephone"
+						placeholder="Numéro de téléphone"
+						autocomplete="tel"
+						required
+					/>
+				</label>
+
+				<label class="field">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<rect x="6" y="10.5" width="12" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
+						<path d="M8.5 10.5V8.4a3.5 3.5 0 0 1 7 0v2.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+					</svg>
+					<input
+						[type]="showPassword ? 'text' : 'password'"
+						name="motDePasse"
+						[(ngModel)]="motDePasse"
+						placeholder="Mot de passe"
+						autocomplete="current-password"
+						required
+					/>
+					<button
+						type="button"
+						class="toggle-password"
+						(click)="showPassword = !showPassword"
+						[attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+					>
+						<span class="eye">
+							<i class="pi pi-eye" [class.is-on]="!showPassword" aria-hidden="true"></i>
+							<i class="pi pi-eye-slash" [class.is-on]="showPassword" aria-hidden="true"></i>
+						</span>
+					</button>
+				</label>
+
+				<div class="options">
+					<label class="remember">
+						<input type="checkbox" name="souvenir" [(ngModel)]="seSouvenir" />
+						<span class="box" aria-hidden="true"></span>
+						Se souvenir de moi
+					</label>
+					<a href="#" (click)="$event.preventDefault()">Mot de passe oublié ?</a>
+				</div>
+
+				<button type="submit" class="submit" [disabled]="loading">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M5 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+						<path d="M13 7.5 17.5 12 13 16.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+					</svg>
+					{{ loading ? 'Connexion...' : 'Se connecter' }}
+				</button>
+			</form>
+
+			<div class="or" aria-hidden="true"><span>Ou</span></div>
+
+			<button type="button" class="create">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7" />
+					<path d="M6.2 18.2c.8-2.8 3-4.2 5.8-4.2s5 1.4 5.8 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+				</svg>
+				Créer un compte
+			</button>
+
+			<p class="form-footer">
+				Mediliv <span aria-hidden="true">•</span> Santé pour tous au Burkina Faso
+				<svg class="flag" viewBox="0 0 18 12" aria-label="Drapeau du Burkina Faso">
+					<rect width="18" height="6" fill="#ef2b2d" />
+					<rect y="6" width="18" height="6" fill="#009e49" />
+					<polygon points="9,2.3 9.7,4.4 11.9,4.4 10.1,5.7 10.8,7.8 9,6.5 7.2,7.8 7.9,5.7 6.1,4.4 8.3,4.4" fill="#fcd116" />
+				</svg>
+			</p>
+		</section>
+
+		<aside class="login-hero" aria-label="Présentation Mediliv">
+			<img src="/images/landing/hero.jpg" alt="" />
+			<div class="hero-shade" aria-hidden="true"></div>
+			<svg class="hero-heart" viewBox="0 0 220 160" aria-hidden="true">
+				<path d="M20 90h36l14-28 18 52 16-36h28" fill="none" stroke="#d7efe4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+				<path d="M150 48c8-14 28-14 34 2 6-16 26-16 32 2 8 22-22 38-33 48-11-10-41-26-33-52z" fill="none" stroke="#d7efe4" stroke-width="3" />
+			</svg>
+
+			<div class="secure">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M12 3.5 19 6.2v5.2c0 4.2-2.8 7.2-7 8.6-4.2-1.4-7-4.4-7-8.6V6.2z" fill="none" stroke="currentColor" stroke-width="1.6" />
+					<path d="m8.8 12.1 2.1 2.1 4.3-4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+				Plateforme sécurisée
+			</div>
+
+			<div class="hero-copy">
+				<h2>Livrer <span>aujourd’hui</span><br />pour soigner <span>demain</span>.</h2>
+				<p>
+					Commandez vos produits de parapharmacie, prenez rendez-vous et accédez aux services de santé près de chez
+					vous.
+				</p>
+			</div>
+
+			<ul class="features">
+				<li>
+					<span>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M6 7h12l-1.2 9.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8z" fill="none" stroke="currentColor" stroke-width="1.6" />
+							<path d="M9 7V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8V7" fill="none" stroke="currentColor" stroke-width="1.6" />
+						</svg>
+					</span>
+					Parapharmacie<br />en ligne
+				</li>
+				<li>
+					<span>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<rect x="4.5" y="6" width="15" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+							<path d="M8 4.5v3M16 4.5v3M4.5 10h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+						</svg>
+					</span>
+					Rendez-vous<br />médicaux
+				</li>
+				<li>
+					<span>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6" />
+							<path d="M12 8.2v7.6M8.2 12h7.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+						</svg>
+					</span>
+					Pharmacies<br />de garde
+				</li>
+				<li>
+					<span>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M12 20s6-5.1 6-9.2A6 6 0 0 0 6 10.8C6 14.9 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+							<circle cx="12" cy="10.6" r="1.7" fill="currentColor" />
+						</svg>
+					</span>
+					Cliniques &amp;<br />hôpitaux proches
+				</li>
+			</ul>
+
+			<div class="hero-wave">
+				<svg viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true">
+					<path d="M0 40c80-28 140-8 220 8 90 18 140-36 240-28 90 8 150 36 220 18 40-10 80-28 120-22v74H0z" fill="#149a62" />
+				</svg>
+				<p>Mediliv, votre allié santé !</p>
+			</div>
+		</aside>
+	</div>
+</div>

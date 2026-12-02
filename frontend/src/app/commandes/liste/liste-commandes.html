@@ -1,0 +1,529 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-commandes">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>{{ titrePage }}</h1>
+			<p>{{ sousTitrePage }}</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" *ngIf="peutCreer" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouvelle commande
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des commandes...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher par numéro ou client"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field" *ngIf="statutFiltreVisible">
+					<span>Statut</span>
+					<p-select
+						[options]="statutFilterOptions"
+						[(ngModel)]="filtreStatut"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Statut"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Mode réception</span>
+					<p-select
+						[options]="modeReceptionFilterOptions"
+						[(ngModel)]="filtreModeReception"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Mode"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Point de vente</span>
+					<p-select
+						[options]="pointVenteFilterOptions"
+						[(ngModel)]="filtrePointVente"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Point de vente"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="commandesFiltres"
+				[paginator]="true"
+				[rows]="10"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} commandes"
+				[rowHover]="true"
+				dataKey="idCommande"
+				responsiveLayout="scroll"
+				sortField="dateCommande"
+				[sortOrder]="-1"
+				styleClass="stocks-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 9rem" pSortableColumn="numeroCommande">
+							N°
+							<p-sortIcon field="numeroCommande" />
+						</th>
+						<th style="min-width: 11rem" pSortableColumn="clientLibelle">
+							Client
+							<p-sortIcon field="clientLibelle" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="dateCommande">
+							Date
+							<p-sortIcon field="dateCommande" />
+						</th>
+						<th style="min-width: 8rem">Mode</th>
+						<th style="min-width: 10rem" pSortableColumn="pointVenteLibelle">
+							Point de vente
+							<p-sortIcon field="pointVenteLibelle" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="montantTotal">
+							Montant
+							<p-sortIcon field="montantTotal" />
+						</th>
+						<th style="min-width: 8rem">Statut</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-commande>
+					<tr>
+						<td class="cell-strong">{{ commande.numeroCommande || '-' }}</td>
+						<td>{{ commande.clientLibelle || '-' }}</td>
+						<td class="cell-mono">{{ formaterDate(commande.dateCommande) }}</td>
+						<td>{{ libelleMode(commande.modeReception) }}</td>
+						<td>{{ commande.pointVenteLibelle || '-' }}</td>
+						<td class="cell-mono">{{ formatMoney(commande.montantTotal) }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="classeStatut(commande.statutCommande)">
+								{{ libelleStatut(commande.statutCommande) }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn view" title="Voir le récapitulatif" (click)="ouvrirRecap(commande)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn edit"
+									title="Modifier"
+									[disabled]="editionListeBloquee"
+									(click)="ouvrirDetail(commande)"
+								>
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									*ngIf="peutSupprimer(commande)"
+									(click)="supprimer(commande)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="8">
+							<div class="empty-state">
+								<i class="pi pi-shopping-cart" aria-hidden="true"></i>
+								<p>Aucune commande trouvée pour ces critères.</p>
+								<button type="button" class="primary-btn" *ngIf="peutCreer" (click)="ouvrirCreation()">
+									Nouvelle commande
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(820px, 96vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '85vh'}"
+	[breakpoints]="{'900px': '96vw'}"
+	styleClass="sheet-dialog"
+>
+	<div class="catalogue-sheet">
+		<header class="catalogue-sheet-header">
+			<div>
+				<h2>{{ dialogTitre }}</h2>
+				<p>{{ dialogSousTitre }}</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerDialog()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<div class="sheet-grid">
+			<div class="form-row">
+				<label for="cmd-client">Client <span class="req">*</span></label>
+				<p-select
+					inputId="cmd-client"
+					[options]="clientFormOptions"
+					[(ngModel)]="form.idUtilisateur"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Choisir un client"
+					appendTo="body"
+					[filter]="true"
+					filterBy="label"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="cmd-pdv">Point de vente <span class="req">*</span></label>
+				<p-select
+					inputId="cmd-pdv"
+					[options]="pointVenteFormOptions"
+					[(ngModel)]="form.idPointVente"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Choisir un PDV"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="cmd-mode">Mode de réception <span class="req">*</span></label>
+				<p-select
+					inputId="cmd-mode"
+					[options]="modeReceptionFormOptions"
+					[(ngModel)]="form.modeReception"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Mode"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row" *ngIf="dialogMode === 'detail'">
+				<label for="cmd-statut">Statut</label>
+				<p-select
+					inputId="cmd-statut"
+					[options]="statutFilterOptions.slice(1)"
+					[(ngModel)]="form.statutCommande"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row span-2">
+				<label for="cmd-commentaire">Commentaire</label>
+				<textarea
+					id="cmd-commentaire"
+					pTextarea
+					[(ngModel)]="form.commentaire"
+					rows="2"
+					placeholder="Instructions ou remarques"
+				></textarea>
+			</div>
+		</div>
+
+		<div class="lignes-block">
+			<div class="lignes-head">
+				<h3>Lignes de commande</h3>
+				<button type="button" class="ghost-btn" (click)="ajouterLigne()">
+					<i class="pi pi-plus" aria-hidden="true"></i>
+					Ajouter une ligne
+				</button>
+			</div>
+			<div class="ligne-editor" *ngFor="let ligne of draftLignes; let i = index">
+				<p-select
+					[options]="produitFormOptions"
+					[(ngModel)]="ligne.idProduit"
+					(ngModelChange)="onProduitLigneChange(ligne)"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Produit"
+					appendTo="body"
+					[filter]="true"
+					filterBy="label"
+				></p-select>
+				<p-inputNumber
+					[(ngModel)]="ligne.quantite"
+					(ngModelChange)="onQuantiteOuPrixChange(ligne)"
+					[min]="1"
+					[useGrouping]="false"
+					placeholder="Qté"
+				></p-inputNumber>
+				<p-inputNumber
+					[(ngModel)]="ligne.prixUnitaire"
+					(ngModelChange)="onQuantiteOuPrixChange(ligne)"
+					[min]="0"
+					mode="currency"
+					currency="XOF"
+					locale="fr-FR"
+				></p-inputNumber>
+				<span class="ligne-montant">{{ formatMoney(ligne.montantLigne) }}</span>
+				<button type="button" class="action-btn delete" title="Retirer la ligne" (click)="retirerLigne(i)">
+					<i class="pi pi-trash" aria-hidden="true"></i>
+				</button>
+			</div>
+		</div>
+
+		<div class="sheet-grid">
+			<div class="form-row">
+				<label for="cmd-sous-total">Sous-total</label>
+				<p-inputNumber
+					inputId="cmd-sous-total"
+					[(ngModel)]="form.sousTotal"
+					[min]="0"
+					mode="currency"
+					currency="XOF"
+					locale="fr-FR"
+					[disabled]="true"
+				></p-inputNumber>
+			</div>
+			<div class="form-row">
+				<label for="cmd-reduction">Réduction</label>
+				<p-inputNumber
+					inputId="cmd-reduction"
+					[(ngModel)]="form.montantReduction"
+					(ngModelChange)="recalculerMontants()"
+					[min]="0"
+					mode="currency"
+					currency="XOF"
+					locale="fr-FR"
+				></p-inputNumber>
+			</div>
+			<div class="form-row">
+				<label for="cmd-frais">Frais de livraison</label>
+				<p-inputNumber
+					inputId="cmd-frais"
+					[(ngModel)]="form.fraisLivraison"
+					(ngModelChange)="recalculerMontants()"
+					[min]="0"
+					mode="currency"
+					currency="XOF"
+					locale="fr-FR"
+				></p-inputNumber>
+			</div>
+			<div class="form-row">
+				<label for="cmd-total">Montant total</label>
+				<p-inputNumber
+					inputId="cmd-total"
+					[(ngModel)]="form.montantTotal"
+					[min]="0"
+					mode="currency"
+					currency="XOF"
+					locale="fr-FR"
+					[disabled]="true"
+				></p-inputNumber>
+			</div>
+		</div>
+
+		<footer class="catalogue-sheet-footer">
+			<div class="transition-actions" *ngIf="dialogMode === 'detail' && transitionsContextuelles.length">
+				<button
+					type="button"
+					class="ghost-btn"
+					*ngFor="let statut of transitionsContextuelles"
+					[disabled]="saving"
+					(click)="appliquerTransition(statut, 'form')"
+				>
+					→ {{ libelleStatut(statut) }}
+				</button>
+			</div>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerDialog()" [disabled]="saving">Annuler</button>
+				<button type="button" class="save-btn" (click)="enregistrer()" [disabled]="saving">
+					<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+					Enregistrer
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(720px, 94vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '88vh'}"
+	[breakpoints]="{'760px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as commande">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif commande</h2>
+				<p>{{ commande.numeroCommande || 'Commande' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Client</span>
+				<span class="value">{{ commande.clientLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Date</span>
+				<span class="value">{{ formaterDate(commande.dateCommande) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Mode</span>
+				<span class="value">{{ libelleMode(commande.modeReception) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Point de vente</span>
+				<span class="value">{{ commande.pointVenteLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Sous-total</span>
+				<span class="value">{{ formatMoney(commande.sousTotal) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Montant total</span>
+				<span class="value">{{ formatMoney(commande.montantTotal) }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Statut</span>
+				<span class="value">
+					<span class="status-pill" [ngClass]="classeStatut(commande.statutCommande)">
+						{{ libelleStatut(commande.statutCommande) }}
+					</span>
+				</span>
+			</div>
+			<div class="recap-item span-2" *ngIf="commande.commentaire">
+				<span class="label">Commentaire</span>
+				<span class="value">{{ commande.commentaire }}</span>
+			</div>
+		</div>
+
+		<h3 class="recap-section-title">Lignes</h3>
+		<p-table [value]="recapLignes" styleClass="stocks-table" responsiveLayout="scroll">
+			<ng-template #header>
+				<tr>
+					<th>Produit</th>
+					<th>Qté</th>
+					<th>Prix unit.</th>
+					<th>Montant</th>
+				</tr>
+			</ng-template>
+			<ng-template #body let-ligne>
+				<tr>
+					<td>{{ libelleProduitRecap(ligne) }}</td>
+					<td class="cell-mono">{{ ligne.quantite ?? 0 }}</td>
+					<td class="cell-mono">{{ formatMoney(ligne.prixUnitaire) }}</td>
+					<td class="cell-mono">{{ formatMoney(ligne.montantLigne) }}</td>
+				</tr>
+			</ng-template>
+			<ng-template #emptymessage>
+				<tr>
+					<td colspan="4">Aucune ligne pour cette commande.</td>
+				</tr>
+			</ng-template>
+		</p-table>
+
+		<h3 class="recap-section-title">Historique des statuts</h3>
+		<p-table [value]="recapHistoriques" styleClass="stocks-table" responsiveLayout="scroll">
+			<ng-template #header>
+				<tr>
+					<th>Date</th>
+					<th>Transition</th>
+					<th>Commentaire</th>
+				</tr>
+			</ng-template>
+			<ng-template #body let-h>
+				<tr>
+					<td class="cell-mono">{{ formaterDate(h.dateChangement) }}</td>
+					<td>
+						{{ libelleStatut(h.ancienStatut) }} → {{ libelleStatut(h.nouveauStatut) }}
+					</td>
+					<td>{{ h.commentaire || '—' }}</td>
+				</tr>
+			</ng-template>
+			<ng-template #emptymessage>
+				<tr>
+					<td colspan="3">Aucun historique enregistré.</td>
+				</tr>
+			</ng-template>
+		</p-table>
+
+		<div class="recap-footer">
+			<div class="transition-actions" *ngIf="transitionsPour(commande).length">
+				<button
+					type="button"
+					class="ghost-btn"
+					*ngFor="let statut of transitionsPour(commande)"
+					[disabled]="saving"
+					(click)="appliquerTransition(statut, 'recap')"
+				>
+					→ {{ libelleStatut(statut) }}
+				</button>
+			</div>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+				<button type="button" class="save-btn" *ngIf="!editionListeBloquee" (click)="modifierDepuisRecap()">
+					<i class="pi pi-pencil" aria-hidden="true"></i>
+					Modifier
+				</button>
+			</div>
+		</div>
+	</div>
+</p-dialog>

@@ -1,0 +1,171 @@
+<p-toast></p-toast>
+
+<div class="liste-livraisons">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Livreurs</h1>
+			<p>Livreurs déduits des livraisons enregistrées, avec volume de courses.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des livreurs...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un livreur"
+					/>
+				</p-iconfield>
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="livreursFiltres"
+				[paginator]="true"
+				[rows]="10"
+				[rowsPerPageOptions]="[5, 10, 25]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} livreurs"
+				[rowHover]="true"
+				dataKey="cle"
+				responsiveLayout="scroll"
+				styleClass="stocks-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 12rem" pSortableColumn="nomLivreur">
+							Livreur
+							<p-sortIcon field="nomLivreur" />
+						</th>
+						<th style="min-width: 10rem" pSortableColumn="telephoneLivreur">
+							Téléphone
+							<p-sortIcon field="telephoneLivreur" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="courses">
+							Courses
+							<p-sortIcon field="courses" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="enCours">
+							En cours
+							<p-sortIcon field="enCours" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="livrees">
+							Livrées
+							<p-sortIcon field="livrees" />
+						</th>
+						<th style="min-width: 7rem" pSortableColumn="echecs">
+							Échecs
+							<p-sortIcon field="echecs" />
+						</th>
+						<th style="width: 5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-livreur>
+					<tr>
+						<td class="cell-strong">{{ livreur.nomLivreur }}</td>
+						<td class="cell-mono">{{ livreur.telephoneLivreur }}</td>
+						<td class="cell-mono">{{ livreur.courses }}</td>
+						<td class="cell-mono">{{ livreur.enCours }}</td>
+						<td class="cell-mono">{{ livreur.livrees }}</td>
+						<td class="cell-mono">{{ livreur.echecs }}</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(livreur)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="7">
+							<div class="empty-state">
+								<i class="pi pi-users" aria-hidden="true"></i>
+								<p>Aucun livreur identifié (assignez un livreur sur les livraisons).</p>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(480px, 94vw)'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as livreur">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif livreur</h2>
+				<p>{{ livreur.nomLivreur }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Téléphone</span>
+				<span class="value">{{ livreur.telephoneLivreur }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Courses</span>
+				<span class="value">{{ livreur.courses }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">En cours</span>
+				<span class="value">{{ livreur.enCours }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Livrées</span>
+				<span class="value">{{ livreur.livrees }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Échecs</span>
+				<span class="value">{{ livreur.echecs }}</span>
+			</div>
+		</div>
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+		</div>
+	</div>
+</p-dialog>

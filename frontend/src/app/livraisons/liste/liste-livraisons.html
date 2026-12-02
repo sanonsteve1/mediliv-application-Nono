@@ -1,0 +1,379 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-livraisons">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Livraisons</h1>
+			<p>Suivi des courses, livreurs assignés et transitions de statut.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouvelle livraison
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des livraisons...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher commande, client ou livreur"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Statut</span>
+					<p-select
+						[options]="statutFilterOptions"
+						[(ngModel)]="filtreStatut"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Statut"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="livraisonsFiltrees"
+				[paginator]="true"
+				[rows]="10"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} livraisons"
+				[rowHover]="true"
+				dataKey="idLivraison"
+				responsiveLayout="scroll"
+				styleClass="stocks-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 9rem" pSortableColumn="commandeLibelle">
+							Commande
+							<p-sortIcon field="commandeLibelle" />
+						</th>
+						<th style="min-width: 10rem" pSortableColumn="clientLibelle">
+							Client
+							<p-sortIcon field="clientLibelle" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="nomLivreur">
+							Livreur
+							<p-sortIcon field="nomLivreur" />
+						</th>
+						<th style="min-width: 12rem">Adresse</th>
+						<th style="min-width: 7rem" pSortableColumn="frais">
+							Frais
+							<p-sortIcon field="frais" />
+						</th>
+						<th style="min-width: 8rem">Statut</th>
+						<th style="min-width: 9rem">Créée le</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-livraison>
+					<tr>
+						<td class="cell-strong">{{ livraison.commandeLibelle || '-' }}</td>
+						<td>{{ livraison.clientLibelle || '-' }}</td>
+						<td>{{ livraison.nomLivreur || 'Non assigné' }}</td>
+						<td>{{ livraison.adresseLivraison || '-' }}</td>
+						<td class="cell-mono">{{ formatMoney(livraison.frais) }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="classeStatut(livraison.statutLivraison)">
+								{{ libelleStatut(livraison.statutLivraison) }}
+							</span>
+						</td>
+						<td class="cell-mono">{{ formaterDate(livraison.dateCreation) }}</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(livraison)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn edit" title="Modifier" (click)="ouvrirDetail(livraison)">
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									*ngIf="peutSupprimer(livraison)"
+									(click)="supprimer(livraison)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="8">
+							<div class="empty-state">
+								<i class="pi pi-truck" aria-hidden="true"></i>
+								<p>Aucune livraison trouvée pour ces critères.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">Nouvelle livraison</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(720px, 96vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '85vh'}"
+	[breakpoints]="{'760px': '96vw'}"
+	styleClass="sheet-dialog"
+>
+	<div class="catalogue-sheet">
+		<header class="catalogue-sheet-header">
+			<div>
+				<h2>{{ dialogMode === 'create' ? 'Nouvelle livraison' : 'Modifier la livraison' }}</h2>
+				<p>Associez une commande, un livreur et suivez le statut de la course.</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerDialog()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<div class="sheet-grid">
+			<div class="form-row span-2">
+				<label for="liv-cmd">Commande <span class="req">*</span></label>
+				<p-select
+					inputId="liv-cmd"
+					[options]="commandeFormOptions"
+					[(ngModel)]="form.idCommande"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Choisir une commande"
+					[disabled]="dialogMode === 'detail'"
+					appendTo="body"
+					[filter]="true"
+					filterBy="label"
+				></p-select>
+			</div>
+			<div class="form-row">
+				<label for="liv-nom">Livreur</label>
+				<input id="liv-nom" pInputText [(ngModel)]="form.nomLivreur" placeholder="Nom du livreur" />
+			</div>
+			<div class="form-row">
+				<label for="liv-tel">Téléphone</label>
+				<input id="liv-tel" pInputText [(ngModel)]="form.telephoneLivreur" placeholder="Téléphone" />
+			</div>
+			<div class="form-row span-2">
+				<label for="liv-adr">Adresse de livraison</label>
+				<textarea
+					id="liv-adr"
+					pTextarea
+					[(ngModel)]="form.adresseLivraison"
+					rows="2"
+					placeholder="Adresse complète"
+				></textarea>
+			</div>
+			<div class="form-row">
+				<label for="liv-frais">Frais</label>
+				<p-inputNumber
+					inputId="liv-frais"
+					[(ngModel)]="form.frais"
+					[min]="0"
+					mode="currency"
+					currency="XOF"
+					locale="fr-FR"
+				></p-inputNumber>
+			</div>
+			<div class="form-row">
+				<label for="liv-statut">Statut <span class="req">*</span></label>
+				<p-select
+					inputId="liv-statut"
+					[options]="statutFormOptions"
+					[(ngModel)]="form.statutLivraison"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+			<div class="form-row span-2">
+				<label for="liv-gps">Coordonnées destination</label>
+				<input
+					id="liv-gps"
+					pInputText
+					[(ngModel)]="form.coordonneesDestination"
+					placeholder="lat,lng"
+				/>
+			</div>
+		</div>
+
+		<footer class="catalogue-sheet-footer">
+			<div class="transition-actions" *ngIf="dialogMode === 'detail' && transitionsContextuelles.length">
+				<button
+					type="button"
+					class="ghost-btn"
+					*ngFor="let statut of transitionsContextuelles"
+					[disabled]="saving"
+					(click)="appliquerTransition(statut, 'form')"
+				>
+					→ {{ libelleStatut(statut) }}
+				</button>
+			</div>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerDialog()" [disabled]="saving">Annuler</button>
+				<button type="button" class="save-btn" (click)="enregistrer()" [disabled]="saving">
+					<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+					Enregistrer
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 94vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '88vh'}"
+	[breakpoints]="{'700px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as livraison">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif livraison</h2>
+				<p>{{ livraison.commandeLibelle || 'Livraison' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Client</span>
+				<span class="value">{{ livraison.clientLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Statut</span>
+				<span class="value">
+					<span class="status-pill" [ngClass]="classeStatut(livraison.statutLivraison)">
+						{{ libelleStatut(livraison.statutLivraison) }}
+					</span>
+				</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Livreur</span>
+				<span class="value">{{ livraison.nomLivreur || 'Non assigné' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Téléphone</span>
+				<span class="value">{{ livraison.telephoneLivreur || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Adresse</span>
+				<span class="value">{{ livraison.adresseLivraison || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Frais</span>
+				<span class="value">{{ formatMoney(livraison.frais) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Prise en charge</span>
+				<span class="value">{{ formaterDate(livraison.datePriseEnCharge) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Livrée le</span>
+				<span class="value">{{ formaterDate(livraison.dateLivraison) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Créée le</span>
+				<span class="value">{{ formaterDate(livraison.dateCreation) }}</span>
+			</div>
+		</div>
+
+		<h3 class="recap-section-title">Suivi</h3>
+		<p-table [value]="recapSuivis" styleClass="stocks-table" responsiveLayout="scroll">
+			<ng-template #header>
+				<tr>
+					<th>Date</th>
+					<th>Statut</th>
+					<th>Commentaire</th>
+				</tr>
+			</ng-template>
+			<ng-template #body let-s>
+				<tr>
+					<td class="cell-mono">{{ formaterDate(s.dateSuivi) }}</td>
+					<td>{{ libelleStatut(s.statut) }}</td>
+					<td>{{ s.commentaire || '—' }}</td>
+				</tr>
+			</ng-template>
+			<ng-template #emptymessage>
+				<tr>
+					<td colspan="3">Aucun point de suivi.</td>
+				</tr>
+			</ng-template>
+		</p-table>
+
+		<div class="recap-footer">
+			<div class="transition-actions" *ngIf="transitionsPour(livraison).length">
+				<button
+					type="button"
+					class="ghost-btn"
+					*ngFor="let statut of transitionsPour(livraison)"
+					[disabled]="saving"
+					(click)="appliquerTransition(statut, 'recap')"
+				>
+					→ {{ libelleStatut(statut) }}
+				</button>
+			</div>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+				<button type="button" class="save-btn" (click)="modifierDepuisRecap()">
+					<i class="pi pi-pencil" aria-hidden="true"></i>
+					Modifier
+				</button>
+			</div>
+		</div>
+	</div>
+</p-dialog>

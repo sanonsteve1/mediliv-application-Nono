@@ -1,0 +1,132 @@
+<div class="rapport-page">
+	<header class="page-header">
+		<div class="page-header-main">
+			<span class="page-header-icon" aria-hidden="true">
+				<i class="pi pi-chart-bar"></i>
+			</span>
+			<div class="page-header-text">
+				<h1>{{ titrePage }}</h1>
+				<p>{{ sousTitrePage }}</p>
+			</div>
+		</div>
+		<div class="page-header-actions">
+			<p-datepicker
+				class="periode-picker"
+				[(ngModel)]="plageDates"
+				selectionMode="range"
+				dateFormat="dd/mm/yy"
+				rangeSeparator=" - "
+				placeholder="jj/mm/aaaa - jj/mm/aaaa"
+				iconDisplay="button"
+				[showIcon]="true"
+				[showOnFocus]="false"
+				[showButtonBar]="true"
+				[readonlyInput]="true"
+				appendTo="body"
+				(onSelect)="onPlageChange()"
+				(onClear)="onPlageChange()"
+			></p-datepicker>
+			<button type="button" class="refresh-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement du rapport…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="charts-grid">
+			<section class="panel chart-panel">
+				<div class="panel-header">
+					<h2>{{ chartTitre }}</h2>
+				</div>
+				<div class="chart-wrap" *ngIf="chartData">
+					<p-chart
+						[type]="mode === 'produits' ? 'bar' : 'line'"
+						[data]="chartData"
+						[options]="chartOptions"
+						height="260"
+					></p-chart>
+				</div>
+				<div class="empty-inline" *ngIf="!chartData">Aucune donnée sur la période.</div>
+			</section>
+
+			<section class="panel chart-panel">
+				<div class="panel-header">
+					<h2>{{ repartitionTitre }}</h2>
+				</div>
+				<div class="chart-wrap doughnut" *ngIf="doughnutData">
+					<p-chart type="doughnut" [data]="doughnutData" [options]="doughnutOptions" height="260"></p-chart>
+				</div>
+				<div class="empty-inline" *ngIf="!doughnutData">Aucune répartition disponible.</div>
+			</section>
+		</div>
+
+		<section class="panel">
+			<div class="panel-header table-toolbar">
+				<h2>Détail</h2>
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Filtrer le détail"
+					/>
+				</p-iconfield>
+			</div>
+
+			<p-table
+				[value]="lignesFiltrees"
+				[paginator]="true"
+				[rows]="8"
+				[rowsPerPageOptions]="[8, 16, 32]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="{first}-{last} / {totalRecords}"
+				[rowHover]="true"
+				responsiveLayout="scroll"
+				styleClass="rapport-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th *ngFor="let col of colonnes">{{ col.header }}</th>
+					</tr>
+				</ng-template>
+				<ng-template #body let-row>
+					<tr>
+						<td *ngFor="let col of colonnes">
+							<span *ngIf="col.kind === 'tag'" class="status-pill" [ngClass]="classeTag(row[col.field])">
+								{{ formaterCellule(row, col) }}
+							</span>
+							<span *ngIf="col.kind !== 'tag'" [class.cell-mono]="col.kind === 'money' || col.kind === 'number'">
+								{{ formaterCellule(row, col) }}
+							</span>
+						</td>
+					</tr>
+				</ng-template>
+				<ng-template #emptymessage>
+					<tr>
+						<td [attr.colspan]="colonnes.length">
+							<div class="empty-inline">Aucune ligne pour ces critères.</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>

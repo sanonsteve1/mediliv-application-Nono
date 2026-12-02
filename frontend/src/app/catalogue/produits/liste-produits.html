@@ -1,0 +1,633 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-produits">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Produits</h1>
+			<p>Catalogue des produits disponibles à la vente.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouveau produit
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des produits...
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onFiltreChange()"
+						placeholder="Rechercher un produit"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Catégorie</span>
+					<p-select
+						[options]="categorieFilterOptions"
+						[(ngModel)]="filtreCategorie"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Toutes les catégories"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Marque</span>
+					<p-select
+						[options]="marqueFilterOptions"
+						[(ngModel)]="filtreMarque"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Toutes les marques"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Statut</span>
+					<p-select
+						[options]="actifFilterOptions"
+						[(ngModel)]="filtreActif"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous les statuts"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="produitsFiltres"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} produits"
+				[rowHover]="true"
+				dataKey="idProduit"
+				responsiveLayout="scroll"
+				sortField="nom"
+				[sortOrder]="1"
+				styleClass="produits-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 7rem" pSortableColumn="reference">
+							Réf.
+							<p-sortIcon field="reference" />
+						</th>
+						<th style="min-width: 12rem" pSortableColumn="nom">
+							Produit
+							<p-sortIcon field="nom" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="categorieLibelle">
+							Catégorie
+							<p-sortIcon field="categorieLibelle" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="marqueLibelle">
+							Marque
+							<p-sortIcon field="marqueLibelle" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="prixVente">
+							Prix
+							<p-sortIcon field="prixVente" />
+						</th>
+						<th style="min-width: 6rem" pSortableColumn="estActif">
+							Statut
+							<p-sortIcon field="estActif" />
+						</th>
+						<th style="width: 9.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-produit>
+					<tr>
+						<td class="cell-mono">{{ produit.reference || '-' }}</td>
+						<td class="cell-strong">{{ produit.nom || '-' }}</td>
+						<td>{{ produit.categorieLibelle || '-' }}</td>
+						<td>{{ produit.marqueLibelle || '-' }}</td>
+						<td class="cell-mono">{{ formatPrix(produit.prixVente) }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="produit.estActif === false ? 'ko' : 'ok'">
+								{{ produit.estActif === false ? 'Inactif' : 'Actif' }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn edit" title="Modifier" (click)="ouvrirDetail(produit)">
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn view"
+									title="Voir"
+									(click)="ouvrirRecap(produit)"
+								>
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn delete" title="Supprimer" (click)="supprimer(produit)">
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="7">
+							<div class="empty-state">
+								<i class="pi pi-box" aria-hidden="true"></i>
+								<p>Aucun produit trouvé pour ces critères.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">Créer un produit</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(920px, 96vw)'}"
+	[contentStyle]="{overflow: 'auto', maxHeight: '85vh'}"
+	[breakpoints]="{'960px': '96vw'}"
+	styleClass="produit-dialog"
+>
+	<div class="produit-sheet">
+		<header class="produit-sheet-header">
+			<div>
+				<h2>{{ dialogTitre }}</h2>
+				<p>{{ dialogSousTitre }}</p>
+			</div>
+			<button type="button" class="close-btn" (click)="fermerDialog()" aria-label="Fermer">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<p-tabs [(value)]="ongletProduit" styleClass="produit-tabs">
+			<p-tablist>
+				<p-tab value="general">Informations générales</p-tab>
+				<p-tab value="prix">Prix &amp; Stock</p-tab>
+				<p-tab value="description">Description détaillée</p-tab>
+			</p-tablist>
+
+			<p-tabpanels>
+				<p-tabpanel value="general">
+					<div class="produit-grid">
+						<div class="form-row">
+							<label for="prod-ref">Référence <span class="req">*</span></label>
+							<div class="field-shell">
+								<i class="pi pi-qrcode field-icon" aria-hidden="true"></i>
+								<input
+									id="prod-ref"
+									pInputText
+									[(ngModel)]="form.reference"
+									placeholder="Ex : PRD-001"
+									maxlength="50"
+								/>
+							</div>
+						</div>
+
+						<div class="form-row">
+							<label for="prod-barcode">Code-barres <span class="req">*</span></label>
+							<div class="field-shell">
+								<i class="pi pi-barcode field-icon" aria-hidden="true"></i>
+								<input
+									id="prod-barcode"
+									pInputText
+									[(ngModel)]="form.codeBarres"
+									placeholder="Scanner ou saisir le code-barres"
+									maxlength="100"
+								/>
+								<span class="field-addon" aria-hidden="true"><i class="pi pi-camera"></i></span>
+							</div>
+						</div>
+
+						<div class="form-row span-2">
+							<label for="prod-nom">Nom du produit <span class="req">*</span></label>
+							<div class="field-shell">
+								<i class="pi pi-tag field-icon" aria-hidden="true"></i>
+								<input
+									id="prod-nom"
+									pInputText
+									[(ngModel)]="form.nom"
+									placeholder="Saisissez le nom du produit"
+									maxlength="200"
+								/>
+							</div>
+						</div>
+
+						<div class="form-row">
+							<label for="prod-cat">Catégorie</label>
+							<div class="field-shell select-shell">
+								<i class="pi pi-th-large field-icon" aria-hidden="true"></i>
+								<p-select
+									inputId="prod-cat"
+									[options]="categorieFormOptions"
+									[(ngModel)]="form.idCategorie"
+									optionLabel="label"
+									optionValue="value"
+									placeholder="Choisir une catégorie"
+									appendTo="body"
+								></p-select>
+							</div>
+						</div>
+
+						<div class="form-row">
+							<label for="prod-marque">Marque</label>
+							<div class="field-shell select-shell">
+								<i class="pi pi-bookmark field-icon" aria-hidden="true"></i>
+								<p-select
+									inputId="prod-marque"
+									[options]="marqueFormOptions"
+									[(ngModel)]="form.idMarque"
+									optionLabel="label"
+									optionValue="value"
+									placeholder="Choisir une marque"
+									appendTo="body"
+									[showClear]="true"
+								></p-select>
+							</div>
+						</div>
+
+						<div class="form-row">
+							<label for="prod-prix">Prix de vente (FCFA)</label>
+							<div class="field-shell number-shell">
+								<i class="pi pi-wallet field-icon" aria-hidden="true"></i>
+								<p-inputnumber
+									inputId="prod-prix"
+									[(ngModel)]="form.prixVente"
+									mode="decimal"
+									[min]="0"
+									[showButtons]="true"
+									buttonLayout="horizontal"
+									decrementButtonClass="p-button-secondary"
+									incrementButtonClass="p-button-secondary"
+									decrementButtonIcon="pi pi-minus"
+									incrementButtonIcon="pi pi-plus"
+									[useGrouping]="true"
+									locale="fr-FR"
+								></p-inputnumber>
+							</div>
+						</div>
+
+						<div class="form-row">
+							<label for="prod-unite">Unité</label>
+							<div class="field-shell select-shell">
+								<i class="pi pi-box field-icon" aria-hidden="true"></i>
+								<p-select
+									inputId="prod-unite"
+									[options]="uniteOptions"
+									[(ngModel)]="form.unite"
+									optionLabel="label"
+									optionValue="value"
+									placeholder="Choisir une unité"
+									appendTo="body"
+								></p-select>
+							</div>
+						</div>
+
+						<div class="form-row">
+							<label>Statut</label>
+							<div class="status-row">
+								<p-toggleswitch [(ngModel)]="produitActif" inputId="prod-statut"></p-toggleswitch>
+								<label for="prod-statut" class="status-label">Actif</label>
+							</div>
+						</div>
+
+						<div class="form-row">
+							<label>Image principale</label>
+							<div
+								class="dropzone"
+								[class.has-preview]="!!imageApercu"
+								[class.dragover]="imageSurvolee"
+								(dragover)="onImageDragOver($event)"
+								(dragleave)="onImageDragLeave()"
+								(drop)="onImageDrop($event)"
+								(click)="fileInput.click()"
+							>
+								<input
+									#fileInput
+									type="file"
+									accept="image/png,image/jpeg,image/jpg,image/webp"
+									(change)="onImageSelection($event)"
+									hidden
+								/>
+								<img *ngIf="imageApercu" [src]="imageApercu" alt="Aperçu produit" />
+								<div class="dropzone-empty" *ngIf="!imageApercu">
+									<span class="dropzone-illu" aria-hidden="true">
+										<i class="pi pi-box"></i>
+									</span>
+									<strong>Glisser-déposer une image ou cliquer pour parcourir</strong>
+									<small>Formats : JPG, PNG • Taille max : 5 Mo</small>
+								</div>
+								<button
+									type="button"
+									class="dropzone-remove"
+									*ngIf="imageApercu"
+									(click)="retirerImage(); $event.stopPropagation()"
+									[disabled]="saving || uploadingImage"
+								>
+									Retirer
+								</button>
+							</div>
+							<small class="image-hint" *ngIf="nomFichierImage">{{ nomFichierImage }}</small>
+						</div>
+					</div>
+
+					<section class="complement" [class.open]="infosComplementairesOuvertes">
+						<button
+							type="button"
+							class="complement-toggle"
+							(click)="infosComplementairesOuvertes = !infosComplementairesOuvertes"
+						>
+							<span>Informations complémentaires</span>
+							<i
+								class="pi"
+								[ngClass]="infosComplementairesOuvertes ? 'pi-chevron-up' : 'pi-chevron-down'"
+								aria-hidden="true"
+							></i>
+						</button>
+						<div class="complement-body" *ngIf="infosComplementairesOuvertes">
+							<div class="complement-grid">
+								<div class="form-row">
+									<div class="label-row">
+										<label for="prod-desc-c">Description</label>
+										<small>{{ compteur(form.description) }}</small>
+									</div>
+									<textarea
+										id="prod-desc-c"
+										pTextarea
+										[(ngModel)]="form.description"
+										rows="3"
+										[maxlength]="limiteurTexte"
+										placeholder="Décrivez brièvement le produit"
+									></textarea>
+								</div>
+								<div class="form-row">
+									<div class="label-row">
+										<label for="prod-comp-c">Composition</label>
+										<small>{{ compteur(form.composition) }}</small>
+									</div>
+									<textarea
+										id="prod-comp-c"
+										pTextarea
+										[(ngModel)]="form.composition"
+										rows="3"
+										[maxlength]="limiteurTexte"
+										placeholder="Ingrédients / composition"
+									></textarea>
+								</div>
+								<div class="form-row span-2">
+									<div class="label-row">
+										<label for="prod-conseils-c">Conseils d'utilisation</label>
+										<small>{{ compteur(form.conseilsUtilisation) }}</small>
+									</div>
+									<textarea
+										id="prod-conseils-c"
+										pTextarea
+										[(ngModel)]="form.conseilsUtilisation"
+										rows="3"
+										[maxlength]="limiteurTexte"
+										placeholder="Mode d'emploi et précautions"
+									></textarea>
+								</div>
+							</div>
+						</div>
+					</section>
+				</p-tabpanel>
+
+				<p-tabpanel value="prix">
+					<div class="produit-grid single">
+						<div class="form-row">
+							<label for="prod-prix-tab">Prix de vente (FCFA)</label>
+							<div class="field-shell number-shell">
+								<i class="pi pi-wallet field-icon" aria-hidden="true"></i>
+								<p-inputnumber
+									inputId="prod-prix-tab"
+									[(ngModel)]="form.prixVente"
+									mode="decimal"
+									[min]="0"
+									[showButtons]="true"
+									buttonLayout="horizontal"
+									[useGrouping]="true"
+									locale="fr-FR"
+								></p-inputnumber>
+							</div>
+						</div>
+						<div class="form-row">
+							<label for="prod-unite-tab">Unité de vente</label>
+							<div class="field-shell select-shell">
+								<i class="pi pi-box field-icon" aria-hidden="true"></i>
+								<p-select
+									inputId="prod-unite-tab"
+									[options]="uniteOptions"
+									[(ngModel)]="form.unite"
+									optionLabel="label"
+									optionValue="value"
+									placeholder="Choisir une unité"
+									appendTo="body"
+								></p-select>
+							</div>
+						</div>
+						<p class="stock-note span-2">
+							Les quantités en stock se gèrent dans <strong>Gestion des stocks</strong>, par point de vente.
+						</p>
+					</div>
+				</p-tabpanel>
+
+				<p-tabpanel value="description">
+					<div class="complement-grid">
+						<div class="form-row">
+							<div class="label-row">
+								<label for="prod-desc">Description</label>
+								<small>{{ compteur(form.description) }}</small>
+							</div>
+							<textarea
+								id="prod-desc"
+								pTextarea
+								[(ngModel)]="form.description"
+								rows="4"
+								[maxlength]="limiteurTexte"
+								placeholder="Décrivez brièvement le produit"
+							></textarea>
+						</div>
+						<div class="form-row">
+							<div class="label-row">
+								<label for="prod-comp">Composition</label>
+								<small>{{ compteur(form.composition) }}</small>
+							</div>
+							<textarea
+								id="prod-comp"
+								pTextarea
+								[(ngModel)]="form.composition"
+								rows="4"
+								[maxlength]="limiteurTexte"
+								placeholder="Ingrédients / composition"
+							></textarea>
+						</div>
+						<div class="form-row span-2">
+							<div class="label-row">
+								<label for="prod-conseils">Conseils d'utilisation</label>
+								<small>{{ compteur(form.conseilsUtilisation) }}</small>
+							</div>
+							<textarea
+								id="prod-conseils"
+								pTextarea
+								[(ngModel)]="form.conseilsUtilisation"
+								rows="4"
+								[maxlength]="limiteurTexte"
+								placeholder="Mode d'emploi et précautions"
+							></textarea>
+						</div>
+					</div>
+				</p-tabpanel>
+			</p-tabpanels>
+		</p-tabs>
+
+		<footer class="produit-sheet-footer">
+			<button
+				type="button"
+				class="reset-link"
+				(click)="reinitialiserFormulaire()"
+				[disabled]="saving || uploadingImage || dialogMode === 'detail'"
+			>
+				<i class="pi pi-refresh" aria-hidden="true"></i>
+				Réinitialiser
+			</button>
+			<div class="footer-actions">
+				<button type="button" class="ghost-btn" (click)="fermerDialog()" [disabled]="saving || uploadingImage">
+					Annuler
+				</button>
+				<button type="button" class="save-btn" (click)="enregistrer()" [disabled]="saving || uploadingImage">
+					<i
+						class="pi"
+						[ngClass]="saving || uploadingImage ? 'pi-spin pi-spinner' : 'pi-check'"
+						aria-hidden="true"
+					></i>
+					Enregistrer
+				</button>
+			</div>
+		</footer>
+	</div>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as produit">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ produit.nom || 'Produit' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item span-2" *ngIf="urlPublique(produit.imagePrincipale) as imageUrl">
+				<span class="label">Image</span>
+				<div class="recap-media">
+					<img [src]="imageUrl" [alt]="produit.nom || 'Produit'" />
+				</div>
+			</div>
+			<div class="recap-item">
+				<span class="label">Nom</span>
+				<span class="value">{{ produit.nom || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Statut</span>
+				<span class="value">{{ produit.estActif === false ? 'Inactif' : 'Actif' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Catégorie</span>
+				<span class="value">{{ produit.categorieLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Marque</span>
+				<span class="value">{{ produit.marqueLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Prix de vente</span>
+				<span class="value">{{ formatPrix(produit.prixVente) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Unité</span>
+				<span class="value">{{ produit.unite || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Description</span>
+				<span class="value">{{ produit.description || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Composition</span>
+				<span class="value">{{ produit.composition || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Conseils d'utilisation</span>
+				<span class="value">{{ produit.conseilsUtilisation || '-' }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="save-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

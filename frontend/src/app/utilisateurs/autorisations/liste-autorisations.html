@@ -1,0 +1,221 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-utilisateurs">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>Autorisations</h1>
+			<p>Attribution des rôles aux utilisateurs.</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Attribuer un rôle
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des autorisations…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true"><i [class]="kpi.icon"></i></span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher une autorisation"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Rôle</span>
+					<p-select
+						[options]="roleOptions"
+						[(ngModel)]="filtreRole"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						[filter]="true"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="autorisationsFiltrees"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} autorisations"
+				[rowHover]="true"
+				responsiveLayout="scroll"
+				sortField="utilisateurLibelle"
+				[sortOrder]="1"
+				styleClass="utilisateurs-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 12rem" pSortableColumn="utilisateurLibelle">
+							Utilisateur
+							<p-sortIcon field="utilisateurLibelle" />
+						</th>
+						<th style="min-width: 9rem" pSortableColumn="roleLibelle">
+							Rôle
+							<p-sortIcon field="roleLibelle" />
+						</th>
+						<th style="min-width: 10rem" pSortableColumn="dateAttribution">
+							Attribué le
+							<p-sortIcon field="dateAttribution" />
+						</th>
+						<th style="width: 7.5rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-item>
+					<tr>
+						<td class="cell-strong">{{ item.utilisateurLibelle || '-' }}</td>
+						<td>
+							<span class="status-pill muted">{{ item.roleLibelle || '-' }}</span>
+						</td>
+						<td>{{ formaterDate(item.dateAttribution) }}</td>
+						<td>
+							<div class="row-actions">
+								<button type="button" class="action-btn view" title="Voir" (click)="ouvrirRecap(item)">
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button type="button" class="action-btn delete" title="Retirer" (click)="supprimer(item)">
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="4">
+							<div class="empty-state">
+								<i class="pi pi-key" aria-hidden="true"></i>
+								<p>Aucune autorisation trouvée.</p>
+								<button type="button" class="primary-btn" (click)="ouvrirCreation()">
+									Attribuer un rôle
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	header="Attribuer un rôle"
+	[modal]="true"
+	[draggable]="false"
+	[style]="{width: 'min(520px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+>
+	<div class="dialog-form">
+		<div class="form-row">
+			<label>Utilisateur</label>
+			<p-select
+				[options]="utilisateurOptions"
+				[(ngModel)]="form.idUtilisateur"
+				optionLabel="label"
+				optionValue="value"
+				placeholder="Sélectionner"
+				[filter]="true"
+				appendTo="body"
+			></p-select>
+		</div>
+		<div class="form-row">
+			<label>Rôle</label>
+			<p-select
+				[options]="roleFormOptions"
+				[(ngModel)]="form.idRole"
+				optionLabel="label"
+				optionValue="value"
+				placeholder="Sélectionner"
+				[filter]="true"
+				appendTo="body"
+			></p-select>
+		</div>
+	</div>
+
+	<ng-template #footer>
+		<button type="button" class="ghost-btn" (click)="dialogVisible = false" [disabled]="saving">Annuler</button>
+		<button type="button" class="primary-btn" (click)="enregistrer()" [disabled]="saving">
+			<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+			Attribuer
+		</button>
+	</ng-template>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(520px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as item">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ item.utilisateurLibelle || 'Autorisation' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+		<div class="recap-grid">
+			<div class="recap-item span-2">
+				<span class="label">Utilisateur</span>
+				<span class="value">{{ item.utilisateurLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Rôle</span>
+				<span class="value">{{ item.roleLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Attribué le</span>
+				<span class="value">{{ formaterDate(item.dateAttribution) }}</span>
+			</div>
+		</div>
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+		</div>
+	</div>
+</p-dialog>

@@ -1,0 +1,383 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="liste-specialistes">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>{{ pageTitre }}</h1>
+			<p>{{ pageSousTitre }}</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="loading">
+				<i class="pi" [ngClass]="loading ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+			<button
+				type="button"
+				class="primary-btn"
+				(click)="ouvrirCreation()"
+				*ngIf="mode === 'liste'"
+			>
+				<i class="pi pi-plus" aria-hidden="true"></i>
+				Nouveau spécialiste
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="loading">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement des spécialistes…
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<div class="kpi-grid">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true">
+					<i [class]="kpi.icon"></i>
+				</span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="onRechercheChange()"
+						placeholder="Rechercher un spécialiste"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field">
+					<span>Validation</span>
+					<p-select
+						[options]="validationOptions"
+						[(ngModel)]="filtreValidation"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<label class="filter-field">
+					<span>Activité</span>
+					<p-select
+						[options]="actifOptions"
+						[(ngModel)]="filtreActif"
+						(ngModelChange)="onFiltreChange()"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Tous"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button type="button" class="reset-btn" (click)="reinitialiserFiltres()">
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p-table
+				[value]="specialistesFiltres"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} spécialistes"
+				[rowHover]="true"
+				dataKey="idSpecialiste"
+				responsiveLayout="scroll"
+				sortField="utilisateurLibelle"
+				[sortOrder]="1"
+				styleClass="specialistes-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th style="min-width: 12rem" pSortableColumn="utilisateurLibelle">
+							Spécialiste
+							<p-sortIcon field="utilisateurLibelle" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="numeroOrdre">
+							N° ordre
+							<p-sortIcon field="numeroOrdre" />
+						</th>
+						<th style="min-width: 10rem">Spécialités</th>
+						<th style="min-width: 7rem" pSortableColumn="experience">
+							Expérience
+							<p-sortIcon field="experience" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="tarifConsultation">
+							Tarif
+							<p-sortIcon field="tarifConsultation" />
+						</th>
+						<th style="min-width: 8rem" pSortableColumn="statutValidation">
+							Validation
+							<p-sortIcon field="statutValidation" />
+						</th>
+						<th style="min-width: 6rem">Actif</th>
+						<th style="width: 11rem">Actions</th>
+					</tr>
+				</ng-template>
+
+				<ng-template #body let-item>
+					<tr>
+						<td class="cell-strong">{{ item.utilisateurLibelle || '-' }}</td>
+						<td class="cell-mono">{{ item.numeroOrdre || '-' }}</td>
+						<td>{{ item.specialitesLibelle || '-' }}</td>
+						<td class="cell-mono">
+							{{ item.experience != null ? item.experience + ' ans' : '-' }}
+						</td>
+						<td class="cell-mono">{{ formaterMontant(item.tarifConsultation) }}</td>
+						<td>
+							<span class="status-pill" [ngClass]="classeValidation(item.statutValidation)">
+								{{ libelleValidation(item.statutValidation) }}
+							</span>
+						</td>
+						<td>
+							<span class="status-pill" [ngClass]="item.estActif ? 'ok' : 'muted'">
+								{{ item.estActif ? 'Oui' : 'Non' }}
+							</span>
+						</td>
+						<td>
+							<div class="row-actions">
+								<button
+									*ngIf="mode === 'validation' && peutValider(item)"
+									type="button"
+									class="action-btn ok"
+									title="Valider"
+									(click)="valider(item)"
+								>
+									<i class="pi pi-check" aria-hidden="true"></i>
+								</button>
+								<button
+									*ngIf="mode === 'validation' && peutRefuser(item)"
+									type="button"
+									class="action-btn warn"
+									title="Refuser"
+									(click)="refuser(item)"
+								>
+									<i class="pi pi-times" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn edit"
+									title="Modifier"
+									(click)="ouvrirDetail(item)"
+								>
+									<i class="pi pi-pencil" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="action-btn view"
+									title="Voir"
+									(click)="ouvrirRecap(item)"
+								>
+									<i class="pi pi-eye" aria-hidden="true"></i>
+								</button>
+								<button
+									*ngIf="mode === 'liste'"
+									type="button"
+									class="action-btn delete"
+									title="Supprimer"
+									(click)="supprimer(item)"
+								>
+									<i class="pi pi-trash" aria-hidden="true"></i>
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+
+				<ng-template #emptymessage>
+					<tr>
+						<td colspan="8">
+							<div class="empty-state">
+								<i class="pi pi-user" aria-hidden="true"></i>
+								<p>
+									{{
+										mode === 'validation'
+											? 'Aucun profil à valider pour ces critères.'
+											: 'Aucun spécialiste trouvé pour ces critères.'
+									}}
+								</p>
+								<button
+									*ngIf="mode === 'liste'"
+									type="button"
+									class="primary-btn"
+									(click)="ouvrirCreation()"
+								>
+									Créer un spécialiste
+								</button>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
+
+<p-dialog
+	[(visible)]="dialogVisible"
+	[header]="dialogTitre"
+	[modal]="true"
+	[draggable]="false"
+	[style]="{width: 'min(680px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+>
+	<div class="dialog-form">
+		<div class="form-row">
+			<label>Utilisateur</label>
+			<p-select
+				[options]="utilisateurOptions"
+				[(ngModel)]="form.idUtilisateur"
+				optionLabel="label"
+				optionValue="value"
+				placeholder="Sélectionner"
+				[filter]="true"
+				appendTo="body"
+				[disabled]="dialogMode === 'detail'"
+			></p-select>
+		</div>
+		<div class="form-grid">
+			<div class="form-row">
+				<label for="spe-ordre">N° d'ordre</label>
+				<input id="spe-ordre" pInputText [(ngModel)]="form.numeroOrdre" />
+			</div>
+			<div class="form-row">
+				<label for="spe-exp">Expérience (années)</label>
+				<p-inputnumber
+					inputId="spe-exp"
+					[(ngModel)]="form.experience"
+					[min]="0"
+					[showButtons]="false"
+				></p-inputnumber>
+			</div>
+			<div class="form-row">
+				<label for="spe-tarif">Tarif consultation (XOF)</label>
+				<p-inputnumber
+					inputId="spe-tarif"
+					[(ngModel)]="form.tarifConsultation"
+					[min]="0"
+					[showButtons]="false"
+				></p-inputnumber>
+			</div>
+			<div class="form-row">
+				<label>Validation</label>
+				<p-select
+					[options]="validationFormOptions"
+					[(ngModel)]="form.statutValidation"
+					optionLabel="label"
+					optionValue="value"
+					appendTo="body"
+				></p-select>
+			</div>
+		</div>
+		<div class="form-row">
+			<label>Spécialités</label>
+			<p-multiselect
+				[options]="specialiteOptions"
+				[(ngModel)]="formSpecialiteIds"
+				optionLabel="label"
+				optionValue="value"
+				placeholder="Sélectionner"
+				display="chip"
+				appendTo="body"
+			></p-multiselect>
+		</div>
+		<div class="form-row">
+			<label for="spe-bio">Biographie</label>
+			<textarea id="spe-bio" pTextarea [(ngModel)]="form.biographie" rows="4"></textarea>
+		</div>
+		<label class="form-row" style="flex-direction: row; align-items: center; gap: 0.55rem">
+			<input type="checkbox" [(ngModel)]="form.estActif" />
+			<span>Profil actif</span>
+		</label>
+	</div>
+
+	<ng-template #footer>
+		<button type="button" class="ghost-btn" (click)="dialogVisible = false" [disabled]="saving">
+			Annuler
+		</button>
+		<button type="button" class="primary-btn" (click)="enregistrer()" [disabled]="saving">
+			<i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+			{{ dialogMode === 'create' ? 'Créer' : 'Enregistrer' }}
+		</button>
+	</ng-template>
+</p-dialog>
+
+<p-dialog
+	[(visible)]="recapVisible"
+	[modal]="true"
+	[draggable]="false"
+	[closable]="false"
+	[showHeader]="false"
+	[style]="{width: 'min(640px, 94vw)'}"
+	[breakpoints]="{'640px': '96vw'}"
+	styleClass="recap-dialog"
+>
+	<div class="recap-sheet" *ngIf="recap as item">
+		<div class="recap-header">
+			<div>
+				<h2>Récapitulatif</h2>
+				<p>{{ item.utilisateurLibelle || 'Spécialiste' }}</p>
+			</div>
+			<button type="button" class="recap-close" title="Fermer" (click)="fermerRecap()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		<div class="recap-grid">
+			<div class="recap-item">
+				<span class="label">Spécialiste</span>
+				<span class="value">{{ item.utilisateurLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">N° ordre</span>
+				<span class="value">{{ item.numeroOrdre || '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Validation</span>
+				<span class="value">{{ libelleValidation(item.statutValidation) }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Actif</span>
+				<span class="value">{{ item.estActif ? 'Oui' : 'Non' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Expérience</span>
+				<span class="value">{{ item.experience != null ? item.experience + ' ans' : '-' }}</span>
+			</div>
+			<div class="recap-item">
+				<span class="label">Tarif</span>
+				<span class="value">{{ formaterMontant(item.tarifConsultation) }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Spécialités</span>
+				<span class="value">{{ item.specialitesLibelle || '-' }}</span>
+			</div>
+			<div class="recap-item span-2">
+				<span class="label">Biographie</span>
+				<span class="value">{{ item.biographie || '-' }}</span>
+			</div>
+		</div>
+
+		<div class="recap-footer">
+			<button type="button" class="ghost-btn" (click)="fermerRecap()">Fermer</button>
+			<button type="button" class="primary-btn" (click)="modifierDepuisRecap()">
+				<i class="pi pi-pencil" aria-hidden="true"></i>
+				Modifier
+			</button>
+		</div>
+	</div>
+</p-dialog>

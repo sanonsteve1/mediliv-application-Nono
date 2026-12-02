@@ -1,0 +1,259 @@
+@import "../livraisons-list";
+
+:host {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	height: 100%;
+}
+
+.zones-page {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	flex: 1 1 auto;
+	min-height: 0;
+	height: 100%;
+	overflow: hidden;
+}
+
+.zones-layout {
+	display: grid;
+	grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+	gap: 1rem;
+	align-items: stretch;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+@media (max-width: 960px) {
+	.zones-page {
+		overflow: auto;
+	}
+
+	.zones-layout {
+		grid-template-columns: 1fr;
+		flex: 0 0 auto;
+	}
+
+	.map-panel,
+	.map-host {
+		min-height: 360px;
+		height: 360px;
+		position: relative;
+	}
+
+	.map-host {
+		inset: auto;
+	}
+}
+
+.zones-side.panel,
+.map-panel.panel {
+	animation: none;
+	margin: 0;
+	min-height: 0;
+	height: 100%;
+	box-sizing: border-box;
+}
+
+.zones-side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 1rem;
+	overflow: hidden;
+}
+
+.zones-side .filter-field {
+	flex-shrink: 0;
+	min-width: 0;
+	width: 100%;
+}
+
+.zones-side .filter-field > span {
+	display: block;
+	margin-bottom: 0.3rem;
+}
+
+:host ::ng-deep .zones-side .p-select {
+	width: 100%;
+	min-width: 0;
+}
+
+.refresh-meta {
+	margin: 0;
+	flex-shrink: 0;
+	font-size: 0.8rem;
+	color: var(--ml-muted);
+	font-weight: 600;
+}
+
+.livreur-list-wrap {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+}
+
+.livreur-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+}
+
+.livreur-list li {
+	border: 1px solid #eef2f6;
+	border-radius: 12px;
+	padding: 0.75rem 0.85rem;
+	cursor: pointer;
+	background: #f8fafc;
+	transition:
+		border-color 0.15s ease,
+		background-color 0.15s ease;
+}
+
+.livreur-list li:hover,
+.livreur-list li.active {
+	border-color: #b7d4ff;
+	background: #f5f9ff;
+}
+
+.livreur-list li.empty {
+	cursor: default;
+	color: var(--ml-muted);
+	font-weight: 600;
+	text-align: center;
+	background: #f8fafc;
+}
+
+.livreur-list li.empty small {
+	display: block;
+	margin-top: 0.35rem;
+	font-weight: 500;
+	font-size: 0.8rem;
+}
+
+.row-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.row-meta {
+	margin-top: 0.25rem;
+	font-size: 0.86rem;
+	color: #344054;
+}
+
+.row-meta.muted {
+	color: var(--ml-muted);
+	font-size: 0.78rem;
+}
+
+.legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.85rem;
+	flex-shrink: 0;
+	padding-top: 0.35rem;
+	border-top: 1px solid #eef2f6;
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: var(--ml-muted);
+}
+
+.legend .swatch {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 999px;
+	margin-right: 0.35rem;
+	vertical-align: middle;
+}
+
+.legend .swatch.livreur {
+	background: #7cbf3a;
+	box-shadow: 0 0 0 2px #0f4fb8;
+}
+
+.legend .swatch.dest {
+	background: #f15a24;
+	box-shadow: 0 0 0 2px #b93810;
+}
+
+.map-panel {
+	padding: 0 !important;
+	overflow: hidden;
+	position: relative;
+}
+
+.map-host {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	min-height: 100%;
+	border-radius: 16px;
+	background: #e8eef5;
+	z-index: 0;
+}
+
+.live-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-height: 40px;
+	padding: 0 0.9rem;
+	border-radius: 999px;
+	background: rgba(29, 185, 138, 0.14);
+	color: #0f7a5c;
+	font-weight: 700;
+	font-size: 0.88rem;
+}
+
+.live-pill.off {
+	background: rgba(102, 112, 133, 0.14);
+	color: #475467;
+}
+
+.live-pill .dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background: currentColor;
+	animation: pulse 1.6s ease-out infinite;
+}
+
+.live-pill.off .dot {
+	animation: none;
+}
+
+.loading-state.compact {
+	min-height: 64px;
+	flex-shrink: 0;
+}
+
+@keyframes pulse {
+	0% {
+		box-shadow: 0 0 0 0 rgba(29, 185, 138, 0.45);
+	}
+	70% {
+		box-shadow: 0 0 0 8px rgba(29, 185, 138, 0);
+	}
+	100% {
+		box-shadow: 0 0 0 0 rgba(29, 185, 138, 0);
+	}
+}
+
+:host ::ng-deep .leaflet-container {
+	width: 100%;
+	height: 100%;
+	font: inherit;
+	border-radius: 16px;
+	background: #dbe4ee;
+}

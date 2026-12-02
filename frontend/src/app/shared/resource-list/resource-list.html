@@ -1,0 +1,121 @@
+<div class="resource-list">
+	<header class="page-header">
+		<div class="page-header-text">
+			<h1>{{ titre }}</h1>
+			<p>{{ source?.description || 'Données Mediliv' }}</p>
+		</div>
+		<div class="page-header-actions">
+			<button type="button" class="ghost-btn" (click)="charger()" [disabled]="chargement">
+				<i class="pi" [ngClass]="chargement ? 'pi-spin pi-spinner' : 'pi-refresh'" aria-hidden="true"></i>
+				Actualiser
+			</button>
+		</div>
+	</header>
+
+	<div class="loading-state" *ngIf="chargement">
+		<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+		Chargement...
+	</div>
+
+	<ng-container *ngIf="!chargement">
+		<div class="kpi-grid" *ngIf="kpis.length">
+			<div class="kpi-card" *ngFor="let kpi of kpis" [ngClass]="kpi.tone">
+				<span class="kpi-icon" aria-hidden="true">
+					<i [class]="kpi.icon"></i>
+				</span>
+				<div class="kpi-content">
+					<div class="kpi-value">{{ kpi.value }}</div>
+					<div class="kpi-label">{{ kpi.label }}</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="panel">
+			<div class="toolbar">
+				<p-iconfield class="search-field">
+					<p-inputicon styleClass="pi pi-search" />
+					<input
+						pInputText
+						type="text"
+						[(ngModel)]="recherche"
+						(ngModelChange)="filtrer()"
+						[placeholder]="source?.searchPlaceholder || 'Rechercher...'"
+					/>
+				</p-iconfield>
+
+				<label class="filter-field" *ngFor="let filtre of filtresUi">
+					<span>{{ filtre.label }}</span>
+					<p-select
+						[options]="filtre.options"
+						[(ngModel)]="filtre.selected"
+						(ngModelChange)="filtrer()"
+						optionLabel="label"
+						optionValue="value"
+						[placeholder]="filtre.allLabel"
+						appendTo="body"
+					></p-select>
+				</label>
+
+				<button
+					type="button"
+					class="reset-btn"
+					*ngIf="filtresUi.length || recherche"
+					(click)="reinitialiserFiltres()"
+				>
+					<i class="pi pi-refresh" aria-hidden="true"></i>
+					Réinitialiser
+				</button>
+			</div>
+
+			<p class="error-banner" *ngIf="erreur">{{ erreur }}</p>
+
+			<p-table
+				[value]="lignesFiltrees"
+				[paginator]="true"
+				[rows]="5"
+				[rowsPerPageOptions]="[5, 10, 25, 50]"
+				[showCurrentPageReport]="true"
+				[currentPageReportTemplate]="rapportPagination"
+				[rowHover]="true"
+				dataKey="_cle"
+				responsiveLayout="scroll"
+				styleClass="resource-table"
+			>
+				<ng-template #header>
+					<tr>
+						<th *ngFor="let colonne of source?.columns" [pSortableColumn]="colonne.field">
+							{{ colonne.header }}
+							<p-sortIcon [field]="colonne.field"></p-sortIcon>
+						</th>
+					</tr>
+				</ng-template>
+				<ng-template #body let-ligne>
+					<tr>
+						<td *ngFor="let colonne of source?.columns" [class.cell-strong]="colonne === source?.columns?.[0]">
+							<span
+								class="status-pill"
+								*ngIf="colonne.kind === 'tag' || colonne.kind === 'bool'"
+								[ngClass]="classeTag(valeur(ligne, colonne.field, colonne.kind))"
+							>
+								{{ valeur(ligne, colonne.field, colonne.kind) }}
+							</span>
+							<span *ngIf="colonne.kind !== 'tag' && colonne.kind !== 'bool'">
+								{{ valeur(ligne, colonne.field, colonne.kind) }}
+							</span>
+						</td>
+					</tr>
+				</ng-template>
+				<ng-template #emptymessage>
+					<tr>
+						<td [attr.colspan]="source?.columns?.length || 1" class="empty-cell">
+							<div class="empty-state">
+								<i class="pi" [ngClass]="source?.icon || 'pi-inbox'" aria-hidden="true"></i>
+								<p>{{ source?.emptyHint || 'Aucune donnée.' }}</p>
+							</div>
+						</td>
+					</tr>
+				</ng-template>
+			</p-table>
+		</section>
+	</ng-container>
+</div>
